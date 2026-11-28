@@ -9,6 +9,19 @@ namespace HaloPsa.Api.Test.Infrastructure;
 
 public class RetryHandlerTests
 {
+	private static SequencingHandler CreateBusyStub()
+		=> new(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, CreateBusyResponse());
+
+	private static HttpResponseMessage CreateBusyResponse()
+	{
+		var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+		{
+			Content = new StringContent("{\"error\":\"busy\"}", Encoding.UTF8, "application/json")
+		};
+		response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(120));
+		return response;
+	}
+
 	private const string _url = "https://example.invalid/api/Tickets";
 
 	[Fact]
@@ -41,12 +54,7 @@ public class RetryHandlerTests
 	[Fact]
 	public async Task FinalFailure_ReturnsTheLastResponseWithItsHeadersAndBody()
 	{
-		var last = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
-		{
-			Content = new StringContent("{\"error\":\"busy\"}", Encoding.UTF8, "application/json")
-		};
-		last.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(120));
-		var stub = new SequencingHandler(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, last);
+		var stub = CreateBusyStub();
 
 		using var response = await SendThroughRetryHandlerAsync(stub, HttpMethod.Get, TestContext.Current.CancellationToken);
 
@@ -101,12 +109,7 @@ public class RetryHandlerTests
 	[Fact]
 	public async Task WithoutALimiter_FinalFailure_ReturnsABareResponseWithoutTheLastHeadersOrBody()
 	{
-		var last = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
-		{
-			Content = new StringContent("{\"error\":\"busy\"}", Encoding.UTF8, "application/json")
-		};
-		last.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(120));
-		var stub = new SequencingHandler(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, last);
+		var stub = CreateBusyStub();
 
 		using var response = await SendThroughRetryHandlerAsync(stub, HttpMethod.Get, TestContext.Current.CancellationToken, hasRateLimiter: false);
 
