@@ -94,8 +94,8 @@ public class FailureLoggingTests
 			EnableRequestLogging = logRequestsAndResponses,
 			EnableResponseLogging = logRequestsAndResponses,
 			Account = "example",
-			ClientId = "550e8400-e29b-41d4-a716-446655440000",
-			ClientSecret = "550e8400-e29b-41d4-a716-446655440000-123e4567-e89b-12d3-a456-426614174000",
+			ClientId = RateLimitTestSupport.TestClientId,
+			ClientSecret = RateLimitTestSupport.TestClientSecret,
 			RetryDelay = TimeSpan.FromMilliseconds(1)
 		};
 

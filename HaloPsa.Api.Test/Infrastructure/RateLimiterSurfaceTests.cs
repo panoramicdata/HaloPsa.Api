@@ -8,15 +8,16 @@ namespace HaloPsa.Api.Test.Infrastructure;
 
 public class RateLimiterSurfaceTests
 {
+	private const BindingFlags _publicMembers = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+	private static readonly Type[] _surface = [typeof(IRateLimiter), typeof(RateLimitAttempt), typeof(RateLimitResponse)];
+
 	[Fact]
 	public void TheRateLimiterSurface_ExposesNoRequestResponseHeadersOrContent()
 	{
 		Type[] forbidden = [typeof(HttpRequestMessage), typeof(HttpResponseMessage), typeof(HttpHeaders), typeof(HttpContent)];
-		Type[] surface = [typeof(IRateLimiter), typeof(RateLimitAttempt), typeof(RateLimitResponse)];
-		const BindingFlags publicMembers = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-		var exposed = surface
-			.SelectMany(type => type.GetMembers(publicMembers))
+		var exposed = _surface
+			.SelectMany(type => type.GetMembers(_publicMembers))
 			.SelectMany(ExposedTypes)
 			.SelectMany(Flatten)
 			.Where(type => forbidden.Any(type.IsAssignableTo))
@@ -29,11 +30,9 @@ public class RateLimiterSurfaceTests
 	[Fact]
 	public void TheRateLimiterSurface_IsExactlyTheReviewedMembers()
 	{
-		Type[] surface = [typeof(IRateLimiter), typeof(RateLimitAttempt), typeof(RateLimitResponse)];
-		const BindingFlags publicMembers = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-		var members = surface
-			.SelectMany(type => type.GetMembers(publicMembers).Where(member => !IsAccessorDescribedByItsOwner(type, member)).Select(member => (type, member)))
+		var members = _surface
+			.SelectMany(type => type.GetMembers(_publicMembers).Where(member => !IsAccessorDescribedByItsOwner(type, member)).Select(member => (type, member)))
 			.Select(entry => $"{entry.type.Name}.{Describe(entry.member)}")
 			.ToList();
 
