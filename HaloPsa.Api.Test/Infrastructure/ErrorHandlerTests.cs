@@ -23,14 +23,4 @@ public class ErrorHandlerTests
 		_ = logger.Levels.Should().ContainSingle().Which.Should().Be(LogLevel.Debug);
 		_ = logger.Exceptions.Should().ContainSingle().Which.Should().BeNull();
 	}
-
-	private sealed class ThrowingHandler(Exception exception) : HttpMessageHandler
-	{
-		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-		{
-			ArgumentNullException.ThrowIfNull(request);
-			cancellationToken.ThrowIfCancellationRequested();
-			throw exception;
-		}
-	}
 }

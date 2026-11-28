@@ -17,42 +17,33 @@ internal static class TicketRequestValidator
 			throw new ArgumentException("A ticket needs a ClientId, SiteId or UserId; no request was sent.", nameof(request));
 		}
 
-		if (request.ClientId is { } clientId)
-		{
-			ThrowIfNotPositive(clientId, nameof(request), "ClientId", "client");
-		}
-
-		if (request.UserId is { } userId)
-		{
-			ThrowIfNotPositive(userId, nameof(request), "UserId", "user");
-		}
-
-		if (request.SiteId is { } siteId)
-		{
-			ThrowIfNotPositive(siteId, nameof(request), "SiteId", "site");
-		}
+		ValidateSetIds(request.ClientId, request.UserId, request.SiteId);
 	}
-
-
 	internal static void ThrowIfNotATicketId(int id, string paramName)
 		=> ThrowIfNotPositive(id, paramName, "Ticket id", "ticket");
 
 	// As for a create, a client, user or site that is set must be positive; an unset one is simply not sent.
 	internal static void ValidateForUpdate(UpdateTicketRequest request)
 	{
-		if (request.ClientId is { } clientId)
+		ValidateSetIds(request.ClientId, request.UserId, request.SiteId);
+	}
+
+	// A client, user or site that is set must be positive; an unset one is simply not sent.
+	private static void ValidateSetIds(int? clientId, int? userId, int? siteId)
+	{
+		if (clientId is { } client)
 		{
-			ThrowIfNotPositive(clientId, nameof(request), "ClientId", "client");
+			ThrowIfNotPositive(client, "request", "ClientId", "client");
 		}
 
-		if (request.UserId is { } userId)
+		if (userId is { } user)
 		{
-			ThrowIfNotPositive(userId, nameof(request), "UserId", "user");
+			ThrowIfNotPositive(user, "request", "UserId", "user");
 		}
 
-		if (request.SiteId is { } siteId)
+		if (siteId is { } site)
 		{
-			ThrowIfNotPositive(siteId, nameof(request), "SiteId", "site");
+			ThrowIfNotPositive(site, "request", "SiteId", "site");
 		}
 	}
 

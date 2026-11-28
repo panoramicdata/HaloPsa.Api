@@ -160,15 +160,4 @@ public class ApiErrorParserTests
 		_ = details.Should().Equal(new Dictionary<string, object?> { ["rawContent"] = body });
 		_ = validationErrors.Should().BeNull();
 	}
-
-	private sealed class ThrowingHandler(Exception exception) : HttpMessageHandler
-	{
-		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-		{
-			ArgumentNullException.ThrowIfNull(request);
-			cancellationToken.ThrowIfCancellationRequested();
-
-			throw exception;
-		}
-	}
 }
