@@ -14,18 +14,9 @@ public class RateLimitFailureTests
 	[Fact]
 	public async Task AnApiTooManyRequests_ReachesAPsaCallerAsAHaloRateLimitException_WithItsRetryAfter()
 	{
-		var stub = new RateLimitStub((_, _) =>
-		{
-			var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Content = new StringContent("slow down") };
-			response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(30));
-			return Task.FromResult(response);
-		}, HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(new RecordingRateLimiter(), maxRetryAttempts: 3, TimeSpan.FromSeconds(30)), () => stub);
-		var psa = new PsaApi(http, readOnly: false);
-
-		var act = () => psa.Statuses.GetAllAsync(TestContext.Current.CancellationToken);
-
-		var thrown = (await act.Should().ThrowExactlyAsync<HaloRateLimitException>()).Which;
+		var stub = TooManyRequestsStub();
+		using var http = CreateHttp(stub, new RecordingRateLimiter(), 3, TimeSpan.FromSeconds(30));
+		var thrown = await StatusesThrowAsync<HaloRateLimitException>(http);
 		_ = thrown.RetryAfterSeconds.Should().Be(30);
 		_ = stub.CallCount.Should().Be(2);
 	}
@@ -34,9 +25,9 @@ public class RateLimitFailureTests
 	public async Task WithoutALimiter_AnApiTooManyRequests_IsRetried()
 	{
 		var stub = new RateLimitStub(Statuses(HttpStatusCode.TooManyRequests, HttpStatusCode.OK), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter: null, maxRetryAttempts: 3, TimeSpan.FromSeconds(30)), () => stub);
+		using var http = CreateHttp(stub, limiter: null, 3, TimeSpan.FromSeconds(30));
 
-		using var response = await http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
+		using var response = await GetTicketsAsync(http);
 
 		_ = response.StatusCode.Should().Be(HttpStatusCode.OK);
 		_ = stub.CallCount.Should().Be(3);
@@ -45,18 +36,9 @@ public class RateLimitFailureTests
 	[Fact]
 	public async Task WithoutALimiter_AnApiTooManyRequestsThatPersists_IsRetriedThenReachesAPsaCallerWithoutRetryAfter()
 	{
-		var stub = new RateLimitStub((_, _) =>
-		{
-			var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Content = new StringContent("slow down") };
-			response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(30));
-			return Task.FromResult(response);
-		}, HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter: null, maxRetryAttempts: 3, TimeSpan.FromSeconds(30)), () => stub);
-		var psa = new PsaApi(http, readOnly: false);
-
-		var act = () => psa.Statuses.GetAllAsync(TestContext.Current.CancellationToken);
-
-		var thrown = (await act.Should().ThrowExactlyAsync<HaloRateLimitException>()).Which;
+		var stub = TooManyRequestsStub();
+		using var http = CreateHttp(stub, limiter: null, 3, TimeSpan.FromSeconds(30));
+		var thrown = await StatusesThrowAsync<HaloRateLimitException>(http);
 		_ = thrown.RetryAfterSeconds.Should().BeNull();
 		_ = stub.CallCount.Should().Be(5);
 	}
@@ -65,13 +47,9 @@ public class RateLimitFailureTests
 	public async Task AGiveUpOnTheTokenRequest_ReachesAPsaCallerUnwrapped()
 	{
 		var limiter = new RecordingRateLimiter { ThrowOnApply = new HaloRequestNotSentException("busy"), ThrowOnApplyForPath = "/auth/token" };
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
-		var psa = new PsaApi(http, readOnly: false);
-
-		var act = () => psa.Statuses.GetAllAsync(TestContext.Current.CancellationToken);
-
-		_ = await act.Should().ThrowExactlyAsync<HaloRequestNotSentException>();
+		var stub = OkStub();
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
+		_ = await StatusesThrowAsync<HaloRequestNotSentException>(http);
 		_ = stub.CallCount.Should().Be(0);
 	}
 
@@ -79,13 +57,9 @@ public class RateLimitFailureTests
 	public async Task AGiveUpOnTheApiRequest_ReachesAPsaCallerUnwrapped_AfterTheTokenWasGranted()
 	{
 		var limiter = new RecordingRateLimiter { ThrowOnApply = new HaloRequestNotSentException("busy"), ThrowOnApplyForPath = "/api/Status" };
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
-		var psa = new PsaApi(http, readOnly: false);
-
-		var act = () => psa.Statuses.GetAllAsync(TestContext.Current.CancellationToken);
-
-		_ = await act.Should().ThrowExactlyAsync<HaloRequestNotSentException>();
+		var stub = OkStub();
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
+		_ = await StatusesThrowAsync<HaloRequestNotSentException>(http);
 		_ = limiter.Applied.Should().Equal(_tokenRequest);
 		_ = stub.CallCount.Should().Be(1);
 	}
@@ -94,15 +68,10 @@ public class RateLimitFailureTests
 	public async Task ATokenTooManyRequests_ReachesAPsaCallerInsideAnApiRequestException()
 	{
 		var limiter = new RecordingRateLimiter();
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.TooManyRequests) { TokenRetryAfter = TimeSpan.FromSeconds(30) };
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
-		var psa = new PsaApi(http, readOnly: false);
-
-		var act = () => psa.Statuses.GetAllAsync(TestContext.Current.CancellationToken);
-
-		var thrown = (await act.Should().ThrowExactlyAsync<ApiRequestException>()).Which;
-		var authentication = thrown.InnerException.Should().BeOfType<AuthenticationException>().Subject;
-		var rateLimit = authentication.InnerException.Should().BeOfType<HaloRateLimitException>().Subject;
+		var stub = TokenTooManyRequestsStub();
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
+		var thrown = await StatusesThrowAsync<ApiRequestException>(http);
+		var rateLimit = TokenRateLimitOf(thrown);
 		_ = rateLimit.RetryAfterSeconds.Should().Be(30);
 	}
 
@@ -110,34 +79,20 @@ public class RateLimitFailureTests
 	public async Task ATokenTooManyRequests_IsSentOnce_AndReachesAPsaCallerInsideAnApiRequestException_WithALimiter()
 	{
 		var limiter = new RecordingRateLimiter();
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.TooManyRequests) { TokenRetryAfter = TimeSpan.FromSeconds(30) };
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 3, TimeSpan.FromSeconds(30)), () => stub);
-		var psa = new PsaApi(http, readOnly: false);
-
-		var act = () => psa.Statuses.GetAllAsync(TestContext.Current.CancellationToken);
-
-		var thrown = (await act.Should().ThrowExactlyAsync<ApiRequestException>()).Which;
-		var authentication = thrown.InnerException.Should().BeOfType<AuthenticationException>().Subject;
-		_ = authentication.InnerException.Should().BeOfType<HaloRateLimitException>();
-		_ = stub.TokenCalls.Should().Be(1);
-		_ = stub.CallCount.Should().Be(1);
+		var stub = TokenTooManyRequestsStub();
+		using var http = CreateHttp(stub, limiter, 3, TimeSpan.FromSeconds(30));
+		var thrown = await StatusesThrowAsync<ApiRequestException>(http);
+		AssertTokenRateLimitedOnce(thrown, stub);
 		_ = limiter.Applied.Should().Equal(_tokenRequest);
 	}
 
 	[Fact]
 	public async Task WithoutALimiter_ATokenTooManyRequests_IsSentOnce_AndReachesAPsaCallerInsideAnApiRequestException()
 	{
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.TooManyRequests) { TokenRetryAfter = TimeSpan.FromSeconds(30) };
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter: null, maxRetryAttempts: 3, TimeSpan.FromSeconds(30)), () => stub);
-		var psa = new PsaApi(http, readOnly: false);
-
-		var act = () => psa.Statuses.GetAllAsync(TestContext.Current.CancellationToken);
-
-		var thrown = (await act.Should().ThrowExactlyAsync<ApiRequestException>()).Which;
-		var authentication = thrown.InnerException.Should().BeOfType<AuthenticationException>().Subject;
-		_ = authentication.InnerException.Should().BeOfType<HaloRateLimitException>();
-		_ = stub.TokenCalls.Should().Be(1);
-		_ = stub.CallCount.Should().Be(1);
+		var stub = TokenTooManyRequestsStub();
+		using var http = CreateHttp(stub, limiter: null, 3, TimeSpan.FromSeconds(30));
+		var thrown = await StatusesThrowAsync<ApiRequestException>(http);
+		AssertTokenRateLimitedOnce(thrown, stub);
 	}
 
 	[Fact]
@@ -145,13 +100,11 @@ public class RateLimitFailureTests
 	{
 		var logger = new ListLogger();
 		var limiter = new RecordingRateLimiter { ThrowOnApply = new HaloRequestNotSentException("busy"), ThrowOnApplyForPath = "/api/Tickets" };
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK);
+		var stub = OkStub();
 		var options = CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30), logger, logRequestsAndResponses: true);
 		using var http = DefaultHttpClientFactory.Create(options, () => stub);
 
-		var act = () => http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
-
-		_ = await act.Should().ThrowExactlyAsync<HaloRequestNotSentException>();
+		_ = await GetTicketsThrowsExactlyAsync<HaloRequestNotSentException>(http);
 		_ = logger.Levels.Should().NotContain(LogLevel.Error);
 		_ = logger.Levels.Should().Contain(LogLevel.Warning);
 	}
@@ -159,12 +112,10 @@ public class RateLimitFailureTests
 	[Fact]
 	public async Task WithoutALimiter_ATokenRequestThatTimesOut_SurfacesAsAnAuthenticationException()
 	{
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK) { TokenDelay = TimeSpan.FromSeconds(10) };
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter: null, maxRetryAttempts: 0, TimeSpan.FromMilliseconds(100)), () => stub);
+		var stub = OkStub(tokenDelay: TimeSpan.FromSeconds(10));
+		using var http = CreateHttp(stub, limiter: null, 0, TimeSpan.FromMilliseconds(100));
 
-		var act = () => http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
-
-		var thrown = (await act.Should().ThrowExactlyAsync<AuthenticationException>()).Which;
+		var thrown = await GetTicketsThrowsExactlyAsync<AuthenticationException>(http);
 		_ = thrown.InnerException.Should().BeAssignableTo<OperationCanceledException>();
 	}
 
@@ -173,11 +124,9 @@ public class RateLimitFailureTests
 	{
 		var limiter = new RecordingRateLimiter();
 		var stub = new RateLimitStub(Stall, HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 1, TimeSpan.FromMilliseconds(100)), () => stub);
+		using var http = CreateHttp(stub, limiter, 1, TimeSpan.FromMilliseconds(100));
 
-		var act = () => http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
-
-		var thrown = (await act.Should().ThrowExactlyAsync<TaskCanceledException>()).Which;
+		var thrown = await GetTicketsThrowsExactlyAsync<TaskCanceledException>(http);
 		_ = thrown.InnerException.Should().BeOfType<TimeoutException>();
 		_ = limiter.Applied.Should().Equal(_tokenRequest, _ticketsRequest, _ticketsRequest);
 		_ = limiter.Failures.Should().Equal(typeof(TaskCanceledException), typeof(TaskCanceledException));
@@ -188,7 +137,7 @@ public class RateLimitFailureTests
 	{
 		var limiter = new RecordingRateLimiter();
 		var stub = new RateLimitStub(Stall, HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 1, TimeSpan.FromMilliseconds(100)), () => stub);
+		using var http = CreateHttp(stub, limiter, 1, TimeSpan.FromMilliseconds(100));
 		using var content = new StringContent("{}");
 
 		var act = () => http.PostAsync("/api/Tickets", content, TestContext.Current.CancellationToken);
@@ -210,14 +159,8 @@ public class RateLimitFailureTests
 			await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
 			return new HttpResponseMessage(HttpStatusCode.OK);
 		}, HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
-		var act = () => http.GetAsync("/api/Tickets", cancellation.Token);
-
-		var thrown = (await act.Should().ThrowAsync<OperationCanceledException>()).Which;
-		for (Exception? inner = thrown; inner is not null; inner = inner.InnerException)
-		{
-			_ = inner.Should().NotBeOfType<TimeoutException>();
-		}
+		var thrown = await CancelledGetTicketsAsync(stub, limiter, cancellation);
+		AssertNoInnerOfType(thrown, typeof(TimeoutException));
 
 		_ = limiter.Applied.Should().Equal(_tokenRequest, _ticketsRequest);
 		_ = limiter.Failures.Should().ContainSingle().Which.Should().BeAssignableTo<OperationCanceledException>();
@@ -235,15 +178,8 @@ public class RateLimitFailureTests
 			response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(30));
 			return response;
 		}, HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
-		var act = () => http.GetAsync("/api/Tickets", cancellation.Token);
-
-		var thrown = (await act.Should().ThrowAsync<OperationCanceledException>()).Which;
-		for (Exception? inner = thrown; inner is not null; inner = inner.InnerException)
-		{
-			_ = inner.Should().NotBeOfType<TimeoutException>();
-			_ = inner.Should().NotBeOfType<HaloRateLimitException>();
-		}
+		var thrown = await CancelledGetTicketsAsync(stub, limiter, cancellation);
+		AssertNoInnerOfType(thrown, typeof(TimeoutException), typeof(HaloRateLimitException));
 
 		_ = limiter.Failures.Should().ContainSingle().Which.Should().BeAssignableTo<OperationCanceledException>();
 		_ = limiter.Responses.Should().Equal(HttpStatusCode.OK);
@@ -255,16 +191,11 @@ public class RateLimitFailureTests
 		var limiter = new RecordingRateLimiter();
 		var content = new RecordingContent { BodyDelay = TimeSpan.FromSeconds(10) };
 		var stub = new RateLimitStub((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content }), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromMilliseconds(100)), () => stub);
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromMilliseconds(100));
 		var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
-		var act = () => http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
-
-		var thrown = (await act.Should().ThrowAsync<TaskCanceledException>()).Which;
-		_ = thrown.InnerException.Should().BeOfType<TimeoutException>();
-		_ = stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
-		_ = limiter.Failures.Should().ContainSingle().Which.Should().Be<TaskCanceledException>();
-		_ = limiter.Responses.Should().Equal(HttpStatusCode.OK);
+		var thrown = await GetTicketsThrowsAsync<TaskCanceledException>(http);
+		AssertStalledBodyTimedOut(thrown, limiter, stopwatch);
 		_ = content.IsDisposed.Should().BeTrue();
 	}
 
@@ -279,7 +210,7 @@ public class RateLimitFailureTests
 			response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(30));
 			return Task.FromResult(response);
 		}, HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 3, TimeSpan.FromMilliseconds(100)), () => stub);
+		using var http = CreateHttp(stub, limiter, 3, TimeSpan.FromMilliseconds(100));
 		var psa = new PsaApi(http, readOnly: false);
 		var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
@@ -301,16 +232,11 @@ public class RateLimitFailureTests
 	{
 		var limiter = new RecordingRateLimiter();
 		var stub = new RateLimitStub((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new RecordingContent { BodyDelay = TimeSpan.FromSeconds(10) } }), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromMilliseconds(100)), () => stub);
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromMilliseconds(100));
 		var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
-		var act = () => http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
-
-		var thrown = (await act.Should().ThrowAsync<TaskCanceledException>()).Which;
-		_ = thrown.InnerException.Should().BeOfType<TimeoutException>();
-		_ = stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
-		_ = limiter.Failures.Should().ContainSingle().Which.Should().Be<TaskCanceledException>();
-		_ = limiter.Responses.Should().Equal(HttpStatusCode.OK);
+		var thrown = await GetTicketsThrowsAsync<TaskCanceledException>(http);
+		AssertStalledBodyTimedOut(thrown, limiter, stopwatch);
 	}
 
 	[Fact]
@@ -319,11 +245,9 @@ public class RateLimitFailureTests
 		var limiter = new RecordingRateLimiter { ThrowOnResponse = new InvalidOperationException("limiter bug"), ThrowOnResponseForPath = "/api/Tickets" };
 		var content = new RecordingContent();
 		var stub = new RateLimitStub((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content }), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
 
-		var act = () => http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
-
-		_ = await act.Should().ThrowExactlyAsync<InvalidOperationException>();
+		_ = await GetTicketsThrowsExactlyAsync<InvalidOperationException>(http);
 		_ = content.IsDisposed.Should().BeTrue();
 	}
 
@@ -332,11 +256,9 @@ public class RateLimitFailureTests
 	{
 		var limiter = new RecordingRateLimiter();
 		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.TooManyRequests);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
 
-		var act = () => http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
-
-		_ = await act.Should().ThrowExactlyAsync<AuthenticationException>();
+		_ = await GetTicketsThrowsExactlyAsync<AuthenticationException>(http);
 		_ = limiter.Responses.Should().Equal(HttpStatusCode.TooManyRequests);
 	}
 }

@@ -20,10 +20,9 @@ public class FailureLoggingTests
 	public async Task BadCredentials_LogNothingAtWarningOrAbove_AndAttachNoException()
 	{
 		var logger = new ListLogger();
-		var stub = new HaloStub(_ => Respond(HttpStatusCode.Unauthorized, _invalidClientBody), _ => Respond(HttpStatusCode.OK, "[]"));
+		var stub = new HaloStub(_ => Respond(HttpStatusCode.Unauthorized, _invalidClientBody), EmptyList);
 		var thrown = await GetAllThrowsAsync<ApiRequestException>(logger, stub, logRequestsAndResponses: false);
-		_ = thrown.InnerException.Should().BeOfType<AuthenticationException>()
-			.Which.Message.Should().Contain("Unauthorized").And.Contain(_invalidClientBody);
+		_ = AuthenticationOf(thrown).Message.Should().Contain("Unauthorized").And.Contain(_invalidClientBody);
 		_ = stub.ApiCalls.Should().Be(0);
 		AssertNothingAtWarningOrAbove(logger);
 	}
@@ -32,10 +31,9 @@ public class FailureLoggingTests
 	public async Task TokenTransportFailure_LogsNothingAtWarningOrAbove_AndAttachesNoException()
 	{
 		var logger = new ListLogger();
-		var stub = new HaloStub(_ => throw new HttpRequestException("No such host is known."), _ => Respond(HttpStatusCode.OK, "[]"));
+		var stub = new HaloStub(_ => throw new HttpRequestException("No such host is known."), EmptyList);
 		var thrown = await GetAllThrowsAsync<ApiRequestException>(logger, stub, logRequestsAndResponses: false);
-		_ = thrown.InnerException.Should().BeOfType<AuthenticationException>()
-			.Which.InnerException.Should().BeOfType<HttpRequestException>();
+		_ = AuthenticationOf(thrown).InnerException.Should().BeOfType<HttpRequestException>();
 		AssertNothingAtWarningOrAbove(logger);
 	}
 
@@ -54,7 +52,7 @@ public class FailureLoggingTests
 	public async Task BadCredentials_WithRequestAndResponseLoggingOn_LogNoErrorAndAttachNoException()
 	{
 		var logger = new ListLogger();
-		var stub = new HaloStub(_ => Respond(HttpStatusCode.Unauthorized, _invalidClientBody), _ => Respond(HttpStatusCode.OK, "[]"));
+		var stub = new HaloStub(_ => Respond(HttpStatusCode.Unauthorized, _invalidClientBody), EmptyList);
 		_ = await GetAllThrowsAsync<ApiRequestException>(logger, stub, logRequestsAndResponses: true);
 		_ = logger.Levels.Should().NotContain(level => level >= LogLevel.Error);
 		_ = logger.Exceptions.Should().AllSatisfy(exception => exception.Should().BeNull());
@@ -76,6 +74,15 @@ public class FailureLoggingTests
 		_ = logger.Levels.Should().NotContain(level => level >= LogLevel.Warning, string.Join(Environment.NewLine, logger.Messages));
 		_ = logger.Exceptions.Should().AllSatisfy(exception => exception.Should().BeNull());
 	}
+
+	private static HttpResponseMessage EmptyList(HttpRequestMessage request)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		return Respond(HttpStatusCode.OK, "[]");
+	}
+
+	private static AuthenticationException AuthenticationOf(ApiRequestException thrown)
+		=> thrown.InnerException.Should().BeOfType<AuthenticationException>().Subject;
 
 	private static HttpResponseMessage Respond(HttpStatusCode statusCode, string body)
 		=> new(statusCode) { Content = new StringContent(body, Encoding.UTF8, "application/json") };

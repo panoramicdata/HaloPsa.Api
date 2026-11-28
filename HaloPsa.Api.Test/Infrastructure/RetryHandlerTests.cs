@@ -9,6 +9,9 @@ namespace HaloPsa.Api.Test.Infrastructure;
 
 public class RetryHandlerTests
 {
+	private static SequencingHandler CreateBusyStub()
+		=> new(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, CreateBusyResponse());
+
 	private static HttpResponseMessage CreateBusyResponse()
 	{
 		var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
@@ -51,8 +54,7 @@ public class RetryHandlerTests
 	[Fact]
 	public async Task FinalFailure_ReturnsTheLastResponseWithItsHeadersAndBody()
 	{
-		var last = CreateBusyResponse();
-		var stub = new SequencingHandler(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, last);
+		var stub = CreateBusyStub();
 
 		using var response = await SendThroughRetryHandlerAsync(stub, HttpMethod.Get, TestContext.Current.CancellationToken);
 
@@ -107,8 +109,7 @@ public class RetryHandlerTests
 	[Fact]
 	public async Task WithoutALimiter_FinalFailure_ReturnsABareResponseWithoutTheLastHeadersOrBody()
 	{
-		var last = CreateBusyResponse();
-		var stub = new SequencingHandler(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, last);
+		var stub = CreateBusyStub();
 
 		using var response = await SendThroughRetryHandlerAsync(stub, HttpMethod.Get, TestContext.Current.CancellationToken, hasRateLimiter: false);
 

@@ -15,7 +15,7 @@ public class RateLimitAttemptTests
 	{
 		var timeout = TimeSpan.FromSeconds(12);
 
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter: null, maxRetryAttempts: 0, timeout), () => new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK));
+		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter: null, maxRetryAttempts: 0, timeout), () => OkStub());
 
 		_ = http.Timeout.Should().Be(timeout);
 	}
@@ -25,7 +25,7 @@ public class RateLimitAttemptTests
 	{
 		using var http = DefaultHttpClientFactory.Create(
 			CreateOptions(new RecordingRateLimiter(), maxRetryAttempts: 0, TimeSpan.FromSeconds(12)),
-			() => new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK));
+			() => OkStub());
 
 		_ = http.Timeout.Should().Be(Timeout.InfiniteTimeSpan);
 	}
@@ -35,9 +35,9 @@ public class RateLimitAttemptTests
 	{
 		var limiter = new RecordingRateLimiter();
 		var stub = new RateLimitStub(Statuses(HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 1, TimeSpan.FromSeconds(30)), () => stub);
+		using var http = CreateHttp(stub, limiter, 1, TimeSpan.FromSeconds(30));
 
-		using var response = await http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
+		using var response = await GetTicketsAsync(http);
 
 		_ = limiter.AppliedAttempts.Should().HaveCount(3);
 		_ = limiter.AppliedAttempts.Cast<object>().Distinct(ReferenceEqualityComparer.Instance).Should().HaveCount(3);
@@ -49,9 +49,9 @@ public class RateLimitAttemptTests
 	{
 		var limiter = new RecordingRateLimiter();
 		var stub = new RateLimitStub(Statuses(HttpStatusCode.Unauthorized, HttpStatusCode.OK), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
 
-		using var response = await http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
+		using var response = await GetTicketsAsync(http);
 
 		_ = limiter.AppliedAttempts.Should().HaveCount(4);
 		_ = limiter.AppliedAttempts.Cast<object>().Distinct(ReferenceEqualityComparer.Instance).Should().HaveCount(4);
@@ -63,14 +63,10 @@ public class RateLimitAttemptTests
 	{
 		var limiter = new RecordingRateLimiter();
 		var stub = new RateLimitStub(Stall, HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromMilliseconds(100)), () => stub);
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromMilliseconds(100));
 
-		var act = () => http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
-
-		_ = await act.Should().ThrowAsync<TaskCanceledException>();
-		_ = limiter.AppliedAttempts.Should().HaveCount(2);
-		_ = limiter.FailedAttempts.Should().ContainSingle().Which.Should().BeSameAs(limiter.AppliedAttempts[1]);
-		_ = limiter.RespondedAttempts.Should().ContainSingle().Which.Should().BeSameAs(limiter.AppliedAttempts[0]);
+		_ = await GetTicketsThrowsAsync<TaskCanceledException>(http);
+		AssertTokenThenFailedAttempt(limiter);
 	}
 
 	[Fact]
@@ -78,34 +74,29 @@ public class RateLimitAttemptTests
 	{
 		var limiter = new RecordingRateLimiter();
 		var stub = new RateLimitStub((_, _) => throw new HttpRequestException("connection reset"), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
 
-		var act = () => http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
-
-		_ = await act.Should().ThrowAsync<HttpRequestException>();
-		_ = limiter.AppliedAttempts.Should().HaveCount(2);
-		_ = limiter.FailedAttempts.Should().ContainSingle().Which.Should().BeSameAs(limiter.AppliedAttempts[1]);
-		_ = limiter.RespondedAttempts.Should().ContainSingle().Which.Should().BeSameAs(limiter.AppliedAttempts[0]);
+		_ = await GetTicketsThrowsAsync<HttpRequestException>(http);
+		AssertTokenThenFailedAttempt(limiter);
 	}
 
 	[Fact]
 	public async Task OnlyTheTokenRequest_IsMarkedAsATokenRequest()
 	{
 		var limiter = new RecordingRateLimiter();
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
+		var stub = OkStub();
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
 
-		using var response = await http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
+		using var response = await GetTicketsAsync(http);
 
-		_ = limiter.AppliedAttempts.Select(attempt => (attempt.RequestUri!.AbsolutePath, attempt.IsTokenRequest))
-			.Should().Equal(("/auth/token", true), ("/api/Tickets", false));
+		_ = PathsAndTokenFlags(limiter).Should().Equal(("/auth/token", true), ("/api/Tickets", false));
 	}
 
 	[Fact]
 	public async Task AHandlerBuiltAsTheTokenHandler_MarksEveryAttemptAsATokenRequest_WhateverTheUri()
 	{
 		var limiter = new RecordingRateLimiter();
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK);
+		var stub = OkStub();
 		using var handler = new RateLimitHandler(limiter, TimeSpan.FromSeconds(30), isTokenRequest: true) { InnerHandler = stub };
 		using var invoker = new HttpMessageInvoker(handler, disposeHandler: false);
 		using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.halopsa.com/api/Tickets");
@@ -119,7 +110,7 @@ public class RateLimitAttemptTests
 	public async Task AHandlerBuiltAsTheMainHandler_DoesNotMarkATokenUriAsATokenRequest()
 	{
 		var limiter = new RecordingRateLimiter();
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK);
+		var stub = OkStub();
 		using var handler = new RateLimitHandler(limiter, TimeSpan.FromSeconds(30), isTokenRequest: false) { InnerHandler = stub };
 		using var invoker = new HttpMessageInvoker(handler, disposeHandler: false);
 		using var request = new HttpRequestMessage(HttpMethod.Post, "https://example.halopsa.com/auth/token");
@@ -133,21 +124,20 @@ public class RateLimitAttemptTests
 	public async Task AnApiRequestToAnAuthPath_ThroughTheMainClient_IsNotMarkedAsATokenRequest()
 	{
 		var limiter = new RecordingRateLimiter();
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
+		var stub = OkStub();
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
 
 		using var response = await http.GetAsync("/auth/info", TestContext.Current.CancellationToken);
 
-		_ = limiter.AppliedAttempts.Select(attempt => (attempt.RequestUri!.AbsolutePath, attempt.IsTokenRequest))
-			.Should().Equal(("/auth/info", false));
+		_ = PathsAndTokenFlags(limiter).Should().Equal(("/auth/info", false));
 	}
 
 	[Fact]
 	public async Task AnAttempt_CarriesTheMethodAndUriOfTheRequestSent()
 	{
 		var limiter = new RecordingRateLimiter();
-		var stub = new RateLimitStub(Statuses(HttpStatusCode.OK), HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
+		var stub = OkStub();
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
 		using var content = new StringContent("{}");
 
 		using var response = await http.PostAsync("/api/Tickets?count=5", content, TestContext.Current.CancellationToken);
@@ -204,9 +194,9 @@ public class RateLimitAttemptTests
 			response.Headers.RetryAfter = retryAfter;
 			return Task.FromResult(response);
 		}, HttpStatusCode.OK);
-		using var http = DefaultHttpClientFactory.Create(CreateOptions(limiter, maxRetryAttempts: 0, TimeSpan.FromSeconds(30)), () => stub);
+		using var http = CreateHttp(stub, limiter, 0, TimeSpan.FromSeconds(30));
 
-		using var response = await http.GetAsync("/api/Tickets", TestContext.Current.CancellationToken);
+		using var response = await GetTicketsAsync(http);
 
 		return limiter.ResponseViews[^1];
 	}

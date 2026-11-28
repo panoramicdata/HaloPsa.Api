@@ -1,3 +1,4 @@
+using AwesomeAssertions;
 using HaloPsa.Api.RateLimiting;
 
 namespace HaloPsa.Api.Test.Infrastructure;
@@ -40,6 +41,18 @@ internal sealed class PermitCountingRateLimiter : IRateLimiter
 	public int ResponseCalls => Read(ref _responseCalls);
 
 	public int SendFailedCalls => Read(ref _sendFailedCalls);
+
+	/// <summary>
+	/// Asserts the callback counts and that every permit taken was given back
+	/// </summary>
+	public void AssertCalls(int applyCalls, int responseCalls, int sendFailedCalls)
+	{
+		_ = ApplyCalls.Should().Be(applyCalls);
+		_ = ResponseCalls.Should().Be(responseCalls);
+		_ = SendFailedCalls.Should().Be(sendFailedCalls);
+		_ = LowestHeldPermits.Should().Be(0);
+		_ = HeldPermits.Should().Be(0);
+	}
 
 	public async Task ApplyRateLimitingAsync(RateLimitAttempt attempt, CancellationToken cancellationToken)
 	{
