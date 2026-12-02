@@ -24,6 +24,9 @@ internal sealed class PsaApi(HttpClient _httpClient, bool? readOnly = null) : IP
 	public CategoriesApiWrapper Categories { get; } = new Lazy<CategoriesApiWrapper>(() => new CategoriesApiWrapper(RestService.For<ICategoriesApi>(_httpClient, _refitSettings))).Value;
 	public ActionsApiWrapper Actions { get; } = new ActionsApiWrapper(RestService.For<IActionsApi>(_httpClient, _refitSettings));
 	public SitesApiWrapper Sites { get; } = new Lazy<SitesApiWrapper>(() => new SitesApiWrapper(RestService.For<ISitesApi>(_httpClient, _refitSettings))).Value;
+	public ReportsApiWrapper Reports { get; } = new Lazy<ReportsApiWrapper>(() => new ReportsApiWrapper(RestService.For<IReportsRefitApi>(_httpClient, _refitSettings))).Value;
+	public ClientContractsApiWrapper ClientContracts { get; } = new Lazy<ClientContractsApiWrapper>(() => new ClientContractsApiWrapper(RestService.For<IClientContractsRefitApi>(_httpClient, _refitSettings))).Value;
+	public CustomTablesApiWrapper CustomTables { get; } = new Lazy<CustomTablesApiWrapper>(() => new CustomTablesApiWrapper(RestService.For<ICustomTablesRefitApi>(_httpClient, _refitSettings))).Value;
 
 	private static RefitSettings CreateRefitSettings()
 	{
