@@ -9,6 +9,22 @@ namespace HaloPsa.Api.Infrastructure;
 public class AssetsApiWrapper(IAssetsRefitApi assetsRefitApi) : IAssetsApi
 {
 	/// <summary>
+	/// The page size used by <see cref="GetAllPagedAsync"/> when the filter does not set one
+	/// </summary>
+	public static int DefaultPageSize { get; } = 100;
+
+	/// <summary>
+	/// The most pages <see cref="GetAllPagedAsync"/> will request in one pass before giving up
+	/// </summary>
+	public static int MaxPages { get; } = 1000;
+
+	/// <summary>
+	/// How many times <see cref="GetAllPagedAsync"/> starts the listing again because Halo's reported total changed
+	/// part-way through, before giving up
+	/// </summary>
+	public static int MaxAttempts { get; } = 3;
+
+	/// <summary>
 	/// Get all assets - Returns unwrapped array for convenience
 	/// </summary>
 	public async Task<IReadOnlyList<Asset>> GetAllAsync(CancellationToken cancellationToken)
@@ -25,6 +41,10 @@ public class AssetsApiWrapper(IAssetsRefitApi assetsRefitApi) : IAssetsApi
 		return await assetsRefitApi.GetResponseAsync(cancellationToken);
 	}
 
+	/// <inheritdoc />
+	public Task<AssetsResponse> GetResponseAsync(AssetFilter? filter, CancellationToken cancellationToken)
+		=> assetsRefitApi.GetResponseAsync(filter, cancellationToken);
+
 	/// <summary>
 	/// Get an asset by ID
 	/// </summary>
@@ -32,26 +52,6 @@ public class AssetsApiWrapper(IAssetsRefitApi assetsRefitApi) : IAssetsApi
 	{
 		return await assetsRefitApi.GetByIdAsync(id, cancellationToken);
 	}
-
-	/// <summary>
-	/// The page size used by <see cref="GetAllPagedAsync"/> when the filter does not set one
-	/// </summary>
-	public static int DefaultPageSize { get; } = 100;
-
-	/// <summary>
-	/// The most pages <see cref="GetAllPagedAsync"/> will request in one pass before giving up
-	/// </summary>
-	public static int MaxPages { get; } = 1000;
-
-	/// <summary>
-	/// How many times <see cref="GetAllPagedAsync"/> starts the listing again because Halo's reported total changed
-	/// part-way through, before giving up
-	/// </summary>
-	public static int MaxAttempts { get; } = 3;
-
-	/// <inheritdoc />
-	public Task<AssetsResponse> GetResponseAsync(AssetFilter? filter, CancellationToken cancellationToken)
-		=> assetsRefitApi.GetResponseAsync(filter, cancellationToken);
 
 	/// <summary>
 	/// Gets every asset matching the filter, for example every asset on a contract, reading page by page until Halo
