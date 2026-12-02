@@ -76,4 +76,19 @@ public interface IPsaApi
 	/// keys its own records on the site rather than the client needs this to enumerate them at all.
 	/// </remarks>
 	SitesApiWrapper Sites { get; }
+
+	/// <summary>
+	/// Gets the Reports API, which runs saved reports and returns their rows. Read-only.
+	/// </summary>
+	ReportsApiWrapper Reports { get; }
+
+	/// <summary>
+	/// Gets the Client Contracts API. Read-only.
+	/// </summary>
+	ClientContractsApiWrapper ClientContracts { get; }
+
+	/// <summary>
+	/// Gets the Custom Tables API. Read-only.
+	/// </summary>
+	CustomTablesApiWrapper CustomTables { get; }
 }

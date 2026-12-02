@@ -109,6 +109,16 @@ public interface IAssetsApi
     /// Get an asset by ID
     /// </summary>
     Task<Asset> GetByIdAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Get one response of assets matching a filter
+    /// </summary>
+    Task<AssetsResponse> GetResponseAsync(AssetFilter? filter, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Get every asset matching a filter, paging through the whole list
+    /// </summary>
+    Task<IReadOnlyList<Asset>> GetAllPagedAsync(AssetFilter? filter, CancellationToken cancellationToken);
 }
 
 /// <summary>Interface for project management operations</summary>
@@ -189,6 +199,10 @@ public interface IAssetsRefitApi
     /// <summary>Gets an asset by ID</summary>
     [Get("/api/Asset/{id}")]
     Task<Asset> GetByIdAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Gets assets matching a filter with response wrapper</summary>
+    [Get("/api/Asset")]
+    Task<AssetsResponse> GetResponseAsync([Query] AssetFilter? filter, CancellationToken cancellationToken);
 }
 
 /// <summary>Internal Refit interface for Projects API</summary>
@@ -205,9 +219,6 @@ public interface IProjectsRefitApi
 
 /// <summary>Interface for attachment operations</summary>
 public interface IAttachmentsApi { }
-
-/// <summary>Interface for reporting operations</summary>
-public interface IReportsApi { }
 
 /// <summary>Interface for knowledge base operations</summary>
 public interface IKnowledgeBaseApi { }
