@@ -50,7 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `User.Username` is obsolete and returns `Login`: Halo's Users record has no `username` field, so it was never filled.
 - The token request now sends the same User-Agent as API requests; it previously sent none.
 - `ITicketsApi`, `IClientsApi`, `IUsersApi`, `IAssetsApi`, `IReportsApi` and `IPsaApi` gained members, which breaks a type outside the package that implements them.
-- `ITicketsApi.CreateAsync(CreateTicketRequest, ...)` is obsolete: Halo's `POST /api/Tickets` takes an array. Use the list overload, or `Psa.Tickets.CreateAsync`, which sends one ticket as an array.
 - `User.Username` is read-only (obsolete, returns `Login`), so an object initialiser or `with` expression that sets it no longer compiles.
 - A ticket create whose response cannot be read throws `JsonException` instead of Refit's `ApiException`, so a `catch (ApiException)` around `CreateAsync` no longer catches it.
 - `UpdateTicketRequest.CustomFields` is now `IReadOnlyList<CustomFieldInput>`; `SuppressEmails`, `Notes`, `CloseTicket` and `Resolution` are obsolete and never sent. Replace a dictionary keyed by field id with one `CustomFieldInput` per field.
