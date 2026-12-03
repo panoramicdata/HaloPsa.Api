@@ -16,7 +16,7 @@ public class ClientsApiWrapperTests
 	private static readonly Uri _baseAddress = new("https://example.invalid");
 
 	private static ClientsApiWrapper CreateWrapper(CapturingHandler handler)
-		=> new(CreateClient(handler));
+		=> new(CreateClient(handler), PagingOptions.Default);
 
 	private static IClientsRefitApi CreateClient(CapturingHandler handler)
 		=> RestService.For<IClientsRefitApi>(new HttpClient(handler) { BaseAddress = _baseAddress });
@@ -42,7 +42,7 @@ public class ClientsApiWrapperTests
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Client");
 		_ = handler.LastRequest.Query.Should().Be(
-			"?count=10&pageinate=True&page_no=2&page_size=100&includeinactive=True&include_custom_fields=101&search=acme&exclude_internal=True");
+			"?includeinactive=True&include_custom_fields=101&search=acme&exclude_internal=True&count=10&pageinate=True&page_no=2&page_size=100");
 	}
 
 	[Fact]
@@ -58,12 +58,12 @@ public class ClientsApiWrapperTests
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenHaloReportsTheTotal_ReadsToTheEmptyPageAndReturnsEveryClient()
+	public async Task GetAllAsync_WhenHaloReportsTheTotal_ReadsToTheEmptyPageAndReturnsEveryClient()
 	{
 		var handler = new CapturingHandler(SimulatedHalo(totalClients: 237));
 		var wrapper = CreateWrapper(handler);
 
-		var clients = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var clients = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = clients.Should().HaveCount(237);
 		_ = clients.Select(c => c.Id).Should().OnlyHaveUniqueItems();
@@ -75,7 +75,7 @@ public class ClientsApiWrapperTests
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_KeepsTheCallersFilter_ButForcesPagination()
+	public async Task GetAllAsync_KeepsTheCallersFilter_ButForcesPagination()
 	{
 		var handler = new CapturingHandler(SimulatedHalo(totalClients: 2));
 		var wrapper = CreateWrapper(handler);
@@ -89,16 +89,16 @@ public class ClientsApiWrapperTests
 			Count = 500
 		};
 
-		var clients = await wrapper.GetAllPagedAsync(filter, CancellationToken.None);
+		var clients = await wrapper.GetAllAsync(filter, CancellationToken.None);
 
 		_ = clients.Should().HaveCount(2);
 		_ = handler.Requests.Select(r => r.Query).Should().Equal(
-			"?pageinate=True&page_no=1&page_size=10&includeinactive=True&include_custom_fields=101",
-			"?pageinate=True&page_no=2&page_size=10&includeinactive=True&include_custom_fields=101");
+			"?includeinactive=True&include_custom_fields=101&pageinate=True&page_no=1&page_size=10",
+			"?includeinactive=True&include_custom_fields=101&pageinate=True&page_no=2&page_size=10");
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenHaloReportsNoTotal_PagesUntilAnEmptyPage()
+	public async Task GetAllAsync_WhenHaloReportsNoTotal_PagesUntilAnEmptyPage()
 	{
 		var handler = new CapturingHandler(request =>
 		{
@@ -107,14 +107,14 @@ public class ClientsApiWrapperTests
 		});
 		var wrapper = CreateWrapper(handler);
 
-		var clients = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var clients = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = clients.Should().HaveCount(237);
 		_ = handler.Requests.Should().HaveCount(4);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenTheTotalIsLowerThanTheRowsReturned_Throws()
+	public async Task GetAllAsync_WhenTheTotalIsLowerThanTheRowsReturned_Throws()
 	{
 		// 250 rows exist but Halo reports 200. Stopping on the total would silently drop 50.
 		var handler = new CapturingHandler(request =>
@@ -126,13 +126,13 @@ public class ClientsApiWrapperTests
 		});
 		var wrapper = CreateWrapper(handler);
 
-		var act = () => wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var act = () => wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*reported 200 clients but 250 were returned*");
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenTheTotalNeverSettles_ThrowsAfterMaxAttempts()
+	public async Task GetAllAsync_WhenTheTotalNeverSettles_ThrowsAfterMaxAttempts()
 	{
 		// The reported total grows on every request, so every pass sees it move.
 		var requests = 0;
@@ -144,9 +144,9 @@ public class ClientsApiWrapperTests
 		});
 		var wrapper = CreateWrapper(handler);
 
-		var act = () => wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var act = () => wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
-		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*client list kept changing*{ClientsApiWrapper.MaxAttempts} attempts*");
+		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*client list kept changing*{PagingOptions.Default.MaxAttempts} attempts*");
 	}
 
 	[Fact]

@@ -9,11 +9,25 @@ namespace HaloPsa.Api.Interfaces;
 public interface IActionsApi
 {
 	/// <summary>
-	/// Gets actions matching the filter
+	/// Gets every action matching the filter
 	/// </summary>
-	/// <param name="filter">Filter options, normally including the ticket id</param>
-	/// <param name="cancellationToken">Cancellation token</param>
-	/// <returns>The matching actions</returns>
+	Task<IReadOnlyList<TicketAction>> GetAllAsync(ActionFilter filter, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Gets the response for the filter, as Halo returned it
+	/// </summary>
+	Task<ActionsResponse> GetResponseAsync(ActionFilter filter, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Gets every action on a ticket
+	/// </summary>
+	Task<IReadOnlyList<TicketAction>> GetForTicketAsync(int ticketId, CancellationToken cancellationToken);
+}
+
+/// <summary>Internal Refit interface for the Actions API</summary>
+public interface IActionsRefitApi
+{
+	/// <summary>Gets actions matching the filter</summary>
 	[Get("/api/Actions")]
-	Task<ActionsResponse> GetAllAsync([Query] ActionFilter filter, CancellationToken cancellationToken);
+	Task<ActionsResponse> GetResponseAsync([Query] ActionFilter filter, CancellationToken cancellationToken);
 }

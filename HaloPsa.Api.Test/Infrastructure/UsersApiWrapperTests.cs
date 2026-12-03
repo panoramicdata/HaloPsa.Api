@@ -19,7 +19,7 @@ public class UsersApiWrapperTests
 		""";
 
 	private static UsersApiWrapper CreateWrapper(CapturingHandler handler)
-		=> new(CreateClient(handler));
+		=> new(CreateClient(handler), PagingOptions.Default);
 
 	private static IUsersRefitApi CreateClient(CapturingHandler handler)
 		=> RestService.For<IUsersRefitApi>(handler.CreateClient());
@@ -114,23 +114,27 @@ public class UsersApiWrapperTests
 			ExcludeAgents = true
 		};
 
-		_ = await wrapper.GetResponseAsync(filter, CancellationToken.None);
+		_ = await wrapper.GetPageAsync(filter, CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Users");
 		_ = handler.LastRequest.Query.Should().Be(
-			"?pageinate=True&page_no=2&page_size=50&search=jsmith&client_id=21&includeinactive=False&exclude_agents=True");
+			"?search=jsmith&client_id=21&includeinactive=False&exclude_agents=True&pageinate=True&page_no=2&page_size=50");
 	}
 
 	[Fact]
-	public async Task GetAllAsync_WithAFilter_ReturnsTheUsersHaloSent()
+	public async Task GetAllAsync_WithAFilter_ReadsEveryPage()
 	{
-		var handler = CapturingHandler.Returning($$"""{"users":[{{Jane}},{"id":43,"name":"No Login"}],"record_count":2}""");
+		var handler = new CapturingHandler(request =>
+			CapturingHandler.ParseQuery(request.RequestUri!)["page_no"] == "1"
+				? $$"""{"users":[{{Jane}},{"id":43,"name":"No Login"}],"record_count":2}"""
+				: """{"users":[],"record_count":0}""");
 		var wrapper = CreateWrapper(handler);
 
 		var users = await wrapper.GetAllAsync(new UserFilter { Search = "smith" }, CancellationToken.None);
 
 		_ = users.Select(u => u.Id).Should().Equal(42, 43);
 		_ = users[0].Login.Should().Be("jane.smith@example.com");
+		_ = handler.Requests.Should().HaveCount(2);
 	}
 
 	[Fact]
@@ -144,7 +148,7 @@ public class UsersApiWrapperTests
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_ReadsToTheEmptyPageAndReturnsEveryUser()
+	public async Task GetAllAsync_ReadsToTheEmptyPageAndReturnsEveryUser()
 	{
 		var handler = new CapturingHandler(request =>
 		{
@@ -154,7 +158,7 @@ public class UsersApiWrapperTests
 			return $$"""{"users":[{{string.Join(",", users)}}],"record_count":220}""";
 		});
 
-		var users = await CreateWrapper(handler).GetAllPagedAsync(filter: null, CancellationToken.None);
+		var users = await CreateWrapper(handler).GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = users.Should().HaveCount(220);
 		_ = handler.Requests.Select(r => r.Query).Should().Equal(
@@ -165,20 +169,20 @@ public class UsersApiWrapperTests
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_KeepsTheCallersFilter_ButForcesPagination()
+	public async Task GetAllAsync_KeepsTheCallersFilter_ButForcesPagination()
 	{
 		var handler = new CapturingHandler(request =>
 			CapturingHandler.ParseQuery(request.RequestUri!)["page_no"] == "1"
 				? """{"users":[{"id":1,"name":"A"}],"record_count":1}"""
 				: """{"users":[],"record_count":1}""");
 
-		var users = await CreateWrapper(handler).GetAllPagedAsync(
+		var users = await CreateWrapper(handler).GetAllAsync(
 			new UserFilter { Search = "a", PageSize = 10, Paginate = false, PageNo = 9 },
 			CancellationToken.None);
 
 		_ = users.Should().HaveCount(1);
 		_ = handler.Requests.Select(r => r.Query).Should().Equal(
-			"?pageinate=True&page_no=1&page_size=10&search=a",
-			"?pageinate=True&page_no=2&page_size=10&search=a");
+			"?search=a&pageinate=True&page_no=1&page_size=10",
+			"?search=a&pageinate=True&page_no=2&page_size=10");
 	}
 }

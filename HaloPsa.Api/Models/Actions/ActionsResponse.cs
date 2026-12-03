@@ -5,8 +5,11 @@ namespace HaloPsa.Api.Models.Actions;
 /// <summary>
 /// Response wrapper for action list operations
 /// </summary>
-public record ActionsResponse
+public record ActionsResponse : IListResponse<TicketAction>
 {
+	/// <inheritdoc />
+	IReadOnlyList<TicketAction> IListResponse<TicketAction>.Items => Actions;
+
 	/// <summary>
 	/// The actions returned
 	/// </summary>

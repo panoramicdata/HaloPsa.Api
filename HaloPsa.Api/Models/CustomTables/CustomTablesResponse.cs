@@ -11,8 +11,11 @@ namespace HaloPsa.Api.Models.CustomTables;
 /// array or wrapped under <c>customtables</c>.
 /// </remarks>
 [JsonConverter(typeof(CustomTablesResponseConverter))]
-public record CustomTablesResponse
+public record CustomTablesResponse : IListResponse<CustomTable>
 {
+	/// <inheritdoc />
+	IReadOnlyList<CustomTable> IListResponse<CustomTable>.Items => CustomTables;
+
 	/// <summary>
 	/// The list of custom tables
 	/// </summary>

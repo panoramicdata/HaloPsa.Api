@@ -28,11 +28,10 @@ public class MetadataIntegrationTests(IntegrationTestFixture fixture) : TestBase
 	}
 
 	[Fact]
-	public async Task Actions_GetForTicketAsync_ReturnsAResponse()
+	public async Task Actions_GetForTicketAsync_ReturnsAList()
 	{
-		var response = await HaloClient.Psa.Actions.GetForTicketAsync(1, CancellationToken);
+		var actions = await HaloClient.Psa.Actions.GetForTicketAsync(1, CancellationToken);
 
-		_ = response.Should().NotBeNull();
-		_ = response.Actions.Should().NotBeNull();
+		_ = actions.Should().NotBeNull();
 	}
 }

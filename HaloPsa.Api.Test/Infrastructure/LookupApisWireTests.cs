@@ -21,7 +21,7 @@ public class LookupApisWireTests
 	{
 		var handler = CapturingHandler.Returning(BareArray);
 
-		var statuses = await new StatusesApiWrapper(CreateClient<IStatusesApi>(handler)).GetAllAsync(CancellationToken.None);
+		var statuses = await new StatusesApiWrapper(CreateClient<IStatusesRefitApi>(handler)).GetAllAsync(CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Status");
 		_ = statuses.Select(s => s.Name).Should().Equal("One", "Two");
@@ -32,7 +32,7 @@ public class LookupApisWireTests
 	{
 		var handler = CapturingHandler.Returning("""{"id":9,"name":"Closed","type":2}""");
 
-		var status = await new StatusesApiWrapper(CreateClient<IStatusesApi>(handler)).GetByIdAsync(9, CancellationToken.None);
+		var status = await new StatusesApiWrapper(CreateClient<IStatusesRefitApi>(handler)).GetByIdAsync(9, CancellationToken.None);
 
 		_ = status.Type.Should().Be(2);
 		_ = status.IsClosed.Should().BeFalse();
@@ -43,7 +43,7 @@ public class LookupApisWireTests
 	{
 		var handler = CapturingHandler.Returning("""{"id":7,"name":"Seven"}""");
 
-		var status = await new StatusesApiWrapper(CreateClient<IStatusesApi>(handler)).GetByIdAsync(7, CancellationToken.None);
+		var status = await new StatusesApiWrapper(CreateClient<IStatusesRefitApi>(handler)).GetByIdAsync(7, CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Status/7");
 		_ = status.Name.Should().Be("Seven");
@@ -54,7 +54,7 @@ public class LookupApisWireTests
 	{
 		var handler = CapturingHandler.Returning("""[{"id":"1","priorityid":1,"name":"Low"},{"id":"2","priorityid":2,"name":"High"}]""");
 
-		var priorities = await new PrioritiesApiWrapper(CreateClient<IPrioritiesApi>(handler)).GetAllAsync(CancellationToken.None);
+		var priorities = await new PrioritiesApiWrapper(CreateClient<IPrioritiesRefitApi>(handler)).GetAllAsync(CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Priority");
 		_ = priorities.Select(p => p.Id).Should().Equal("1", "2");
@@ -66,7 +66,7 @@ public class LookupApisWireTests
 	{
 		var handler = CapturingHandler.Returning("""{"id":"3","priorityid":3,"name":"Urgent"}""");
 
-		var priority = await new PrioritiesApiWrapper(CreateClient<IPrioritiesApi>(handler)).GetByIdAsync("3", CancellationToken.None);
+		var priority = await new PrioritiesApiWrapper(CreateClient<IPrioritiesRefitApi>(handler)).GetByIdAsync("3", CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Priority/3");
 		_ = priority.Name.Should().Be("Urgent");
@@ -77,7 +77,7 @@ public class LookupApisWireTests
 	{
 		var handler = CapturingHandler.Returning(BareArray);
 
-		var teams = await new TeamsApiWrapper(CreateClient<ITeamsApi>(handler)).GetAllAsync(CancellationToken.None);
+		var teams = await new TeamsApiWrapper(CreateClient<ITeamsRefitApi>(handler)).GetAllAsync(CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Team");
 		_ = teams.Select(t => t.Name).Should().Equal("One", "Two");
@@ -88,7 +88,7 @@ public class LookupApisWireTests
 	{
 		var handler = CapturingHandler.Returning("""{"id":4,"name":"Four"}""");
 
-		var team = await new TeamsApiWrapper(CreateClient<ITeamsApi>(handler)).GetByIdAsync(4, CancellationToken.None);
+		var team = await new TeamsApiWrapper(CreateClient<ITeamsRefitApi>(handler)).GetByIdAsync(4, CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Team/4");
 		_ = team.Name.Should().Be("Four");
@@ -99,7 +99,7 @@ public class LookupApisWireTests
 	{
 		var handler = CapturingHandler.Returning(BareArray);
 
-		var categories = await new CategoriesApiWrapper(CreateClient<ICategoriesApi>(handler)).GetAllAsync(CancellationToken.None);
+		var categories = await new CategoriesApiWrapper(CreateClient<ICategoriesRefitApi>(handler)).GetAllAsync(CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Category");
 		_ = categories.Select(c => c.Name).Should().Equal("One", "Two");
@@ -110,29 +110,29 @@ public class LookupApisWireTests
 	{
 		var handler = CapturingHandler.Returning("""{"id":5,"name":"Five"}""");
 
-		var category = await new CategoriesApiWrapper(CreateClient<ICategoriesApi>(handler)).GetByIdAsync(5, CancellationToken.None);
+		var category = await new CategoriesApiWrapper(CreateClient<ICategoriesRefitApi>(handler)).GetByIdAsync(5, CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Category/5");
 		_ = category.Name.Should().Be("Five");
 	}
 
 	[Fact]
-	public async Task Teams_GetAllResponse_StillReadsAWrapperObject()
+	public async Task Teams_GetResponse_StillReadsAWrapperObject()
 	{
 		var handler = CapturingHandler.Returning("""{"teams":[{"id":1,"name":"One"}],"record_count":9}""");
 
-		var teams = await new TeamsApiWrapper(CreateClient<ITeamsApi>(handler)).GetAllResponseAsync(CancellationToken.None);
+		var teams = await new TeamsApiWrapper(CreateClient<ITeamsRefitApi>(handler)).GetResponseAsync(CancellationToken.None);
 
 		_ = teams.Teams.Should().ContainSingle().Which.Name.Should().Be("One");
 		_ = teams.RecordCount.Should().Be(9);
 	}
 
 	[Fact]
-	public async Task Categories_GetAllResponse_StillReadsAWrapperObject()
+	public async Task Categories_GetResponse_StillReadsAWrapperObject()
 	{
 		var handler = CapturingHandler.Returning("""{"categories":[{"id":1,"name":"One"}],"record_count":9}""");
 
-		var categories = await new CategoriesApiWrapper(CreateClient<ICategoriesApi>(handler)).GetAllResponseAsync(null, null, CancellationToken.None);
+		var categories = await new CategoriesApiWrapper(CreateClient<ICategoriesRefitApi>(handler)).GetResponseAsync(filter: null, CancellationToken.None);
 
 		_ = categories.Categories.Should().ContainSingle().Which.Name.Should().Be("One");
 		_ = categories.RecordCount.Should().Be(9);

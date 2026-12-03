@@ -29,7 +29,7 @@ public class ActionsApiTests
 	private static (ActionsApiWrapper Wrapper, CapturingHandler Handler) Create()
 	{
 		var handler = new CapturingHandler(ActionsJson);
-		return (new ActionsApiWrapper(RestService.For<IActionsApi>(handler.CreateClient())), handler);
+		return (new ActionsApiWrapper(RestService.For<IActionsRefitApi>(handler.CreateClient())), handler);
 	}
 
 	[Fact]
@@ -83,10 +83,10 @@ public class ActionsApiTests
 	{
 		var (wrapper, _) = Create();
 
-		var response = await wrapper.GetForTicketAsync(4321, TestContext.Current.CancellationToken);
+		var actions = await wrapper.GetForTicketAsync(4321, TestContext.Current.CancellationToken);
 
-		_ = response.RecordCount.Should().Be(2);
-		var first = response.Actions[0];
+		_ = actions.Should().HaveCount(2);
+		var first = actions[0];
 		_ = first.Id.Should().Be(1);
 		_ = first.TicketId.Should().Be(4321);
 		_ = first.Outcome.Should().Be("Note");

@@ -27,8 +27,8 @@ public class TicketsResponseDeserializationTests
 	{
 		var handler = new CapturingHandler(json);
 
-		return await RestService.For<ITicketsApi>(handler.CreateClient())
-			.GetAllAsync(new TicketFilter { Paginate = true, PageSize = 2, PageNo = 1 }, TestContext.Current.CancellationToken);
+		return await RestService.For<ITicketsRefitApi>(handler.CreateClient())
+			.GetResponseAsync(new TicketFilter { Paginate = true, PageSize = 2, PageNo = 1 }, TestContext.Current.CancellationToken);
 	}
 
 	[Fact]

@@ -5,8 +5,11 @@ namespace HaloPsa.Api.Models.Users;
 /// <summary>
 /// Response wrapper for Users API - matches Halo API format
 /// </summary>
-public record UsersResponse
+public record UsersResponse : IListResponse<User>
 {
+	/// <inheritdoc />
+	IReadOnlyList<User> IListResponse<User>.Items => Users;
+
 	/// <summary>
 	/// The total record count
 	/// </summary>

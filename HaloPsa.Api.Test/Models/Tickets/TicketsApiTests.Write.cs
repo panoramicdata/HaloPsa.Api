@@ -116,7 +116,7 @@ public partial class TicketsApiTests
 		catch (HaloApiException)
 		{
 			// If we can't create a ticket, use an existing one if available
-			var existingTickets = await HaloClient.Psa.Tickets.GetAllAsync(CancellationToken.None);
+			var existingTickets = await HaloClient.Psa.Tickets.GetPageAsync(filter: null, CancellationToken.None);
 			if (existingTickets.Tickets.Count == 0)
 			{
 				// No tickets available and can't create - skip test

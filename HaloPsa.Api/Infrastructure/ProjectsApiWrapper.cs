@@ -4,32 +4,18 @@ using HaloPsa.Api.Models.Projects;
 namespace HaloPsa.Api.Infrastructure;
 
 /// <summary>
-/// Wrapper for Projects API that provides both raw responses and convenient array access
+/// The Projects API
 /// </summary>
-public class ProjectsApiWrapper(IProjectsRefitApi projectsRefitApi) : IProjectsApi
+/// <param name="projectsRefitApi">The underlying Refit client</param>
+/// <param name="paging">The paging limits for <c>GetAllAsync</c></param>
+public class ProjectsApiWrapper(IProjectsRefitApi projectsRefitApi, PagingOptions paging)
+	: PagedListApi<Project, ProjectFilter, ProjectsResponse>(paging, "project", "projects", project => project.Id), IProjectsApi
 {
-	/// <summary>
-	/// Get all projects - Returns unwrapped array for convenience
-	/// </summary>
-	public async Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken)
-	{
-		var response = await GetResponseAsync(cancellationToken);
-		return response.Projects;
-	}
+	/// <inheritdoc />
+	protected override Task<ProjectsResponse> SendAsync(ProjectFilter? filter, CancellationToken cancellationToken)
+		=> projectsRefitApi.GetResponseAsync(filter, cancellationToken);
 
-	/// <summary>
-	/// Get all projects - Returns wrapped response
-	/// </summary>
-	public async Task<ProjectsResponse> GetResponseAsync(CancellationToken cancellationToken)
-	{
-		return await projectsRefitApi.GetResponseAsync(cancellationToken);
-	}
-
-	/// <summary>
-	/// Get a project by ID
-	/// </summary>
-	public async Task<Project> GetByIdAsync(int id, CancellationToken cancellationToken)
-	{
-		return await projectsRefitApi.GetByIdAsync(id, cancellationToken);
-	}
+	/// <inheritdoc />
+	public Task<Project> GetByIdAsync(int id, CancellationToken cancellationToken)
+		=> projectsRefitApi.GetByIdAsync(id, cancellationToken);
 }

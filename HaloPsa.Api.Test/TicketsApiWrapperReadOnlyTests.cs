@@ -30,21 +30,21 @@ public class TicketsApiWrapperReadOnlyTests
 
 	[Fact]
 	public void IsReadOnly_WhenTrue_IsReported()
-		=> new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true)
+		=> new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true)
 			.IsReadOnly
 			.Should()
 			.BeTrue();
 
 	[Fact]
 	public void IsReadOnly_WhenNull_IsFalseSoExistingCallersKeepWriting()
-		=> new TicketsApiWrapper(new ThrowingTicketsApi())
+		=> new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default)
 			.IsReadOnly
 			.Should()
 			.BeFalse();
 
 	[Fact]
 	public void IsReadOnly_WhenFalse_IsFalse()
-		=> new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: false)
+		=> new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: false)
 			.IsReadOnly
 			.Should()
 			.BeFalse();
@@ -52,7 +52,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task UpdateAsync_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.UpdateAsync(1, _update, TestContext.Current.CancellationToken);
 
@@ -64,7 +64,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task UpdateAsync_ThroughTheInterfaceList_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await ((ITicketsApi)wrapper).UpdateAsync([_update], TestContext.Current.CancellationToken);
 
@@ -75,7 +75,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task CreateAsync_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.CreateAsync(_invalidCreate, TestContext.Current.CancellationToken);
 
@@ -86,7 +86,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task CreateAsync_WithAList_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.CreateAsync([_invalidCreate], TestContext.Current.CancellationToken);
 
@@ -97,7 +97,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task DeleteAsync_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.DeleteAsync(1, TestContext.Current.CancellationToken);
 
@@ -108,7 +108,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task DeleteAsync_WithAReason_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.DeleteAsync(0, " ", TestContext.Current.CancellationToken);
 
@@ -120,7 +120,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task CloseAsync_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.CloseAsync(1, 0, TestContext.Current.CancellationToken);
 
@@ -131,7 +131,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task CloseAsync_WithANote_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.CloseAsync(1, 0, " ", TestContext.Current.CancellationToken);
 
@@ -142,7 +142,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task AssignAsync_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.AssignAsync(1, 0, TestContext.Current.CancellationToken);
 
@@ -153,7 +153,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task AssignAsync_WithATeam_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.AssignAsync(1, 0, 0, TestContext.Current.CancellationToken);
 
@@ -164,7 +164,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task ReopenAsync_WhenReadOnly_RefusesWithoutCallingTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: true);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: true);
 
 		var act = async () => await wrapper.ReopenAsync(1, 0, TestContext.Current.CancellationToken);
 
@@ -177,7 +177,7 @@ public class TicketsApiWrapperReadOnlyTests
 	{
 		// The stub throws NotSupportedException when reached. Seeing that - rather than
 		// InvalidOperationException - is what proves the guard let the call through.
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), readOnly: false);
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default, readOnly: false);
 
 		var act = async () => await wrapper.UpdateAsync(1, _update, TestContext.Current.CancellationToken);
 
@@ -187,7 +187,7 @@ public class TicketsApiWrapperReadOnlyTests
 	[Fact]
 	public async Task UpdateAsync_WhenReadOnlyIsNull_ReachesTheApi()
 	{
-		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi());
+		var wrapper = new TicketsApiWrapper(new ThrowingTicketsApi(), PagingOptions.Default);
 
 		var act = async () => await wrapper.UpdateAsync(1, _update, TestContext.Current.CancellationToken);
 
@@ -195,24 +195,18 @@ public class TicketsApiWrapperReadOnlyTests
 	}
 
 	/// <summary>
-	/// An <see cref="ITicketsApi"/> that fails loudly if anything reaches it.
+	/// An <see cref="ITicketsRefitApi"/> that fails loudly if anything reaches it.
 	/// </summary>
-	private sealed class ThrowingTicketsApi : ITicketsApi
+	private sealed class ThrowingTicketsApi : ITicketsRefitApi
 	{
-		public Task<TicketsResponse> GetAllAsync(TicketFilter? filter, CancellationToken cancellationToken)
+		public Task<TicketsResponse> GetResponseAsync(TicketFilter? filter, CancellationToken cancellationToken)
 			=> ThrowIfReached<Task<TicketsResponse>>(filter, cancellationToken);
-
-		public Task<TicketsResponse> GetAllAsync(CancellationToken cancellationToken)
-			=> ThrowIfReached<Task<TicketsResponse>>(cancellationToken);
 
 		public Task<Ticket> GetByIdAsync(int id, bool includeDetails, CancellationToken cancellationToken)
 			=> ThrowIfReached<Task<Ticket>>(id, includeDetails, cancellationToken);
 
 		public Task<Ticket> GetByIdAsync(int id, CancellationToken cancellationToken)
 			=> ThrowIfReached<Task<Ticket>>(id, cancellationToken);
-
-		public Task<CreateTicketResponse> CreateAsync(CreateTicketRequest request, CancellationToken cancellationToken)
-			=> ThrowIfReached<Task<CreateTicketResponse>>(request, cancellationToken);
 
 		public Task<CreateTicketResponse> CreateAsync(IReadOnlyList<CreateTicketRequest> requests, CancellationToken cancellationToken)
 			=> ThrowIfReached<Task<CreateTicketResponse>>(requests, cancellationToken);

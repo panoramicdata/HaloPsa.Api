@@ -209,7 +209,7 @@ public class CreateTicketResponseTests
 	public async Task CreateAsync_WhenHaloAnswersWithABareTicket_ReturnsItsId()
 	{
 		var handler = new CapturingHandler(T901);
-		var wrapper = new TicketsApiWrapper(RestService.For<ITicketsApi>(handler.CreateClient()));
+		var wrapper = new TicketsApiWrapper(RestService.For<ITicketsRefitApi>(handler.CreateClient()), PagingOptions.Default);
 
 		var response = await wrapper.CreateAsync(new CreateTicketRequest { Summary = "S", ClientId = 21, UserId = 9 }, CancellationToken.None);
 

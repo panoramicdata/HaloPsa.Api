@@ -6,23 +6,8 @@ namespace HaloPsa.Api.Interfaces;
 /// <summary>
 /// Interface for custom table operations. Read-only.
 /// </summary>
-public interface ICustomTablesApi
+public interface ICustomTablesApi : IFilteredListApi<CustomTable, CustomTableFilter, CustomTablesResponse>
 {
-	/// <summary>
-	/// Gets every custom table
-	/// </summary>
-	Task<IReadOnlyList<CustomTable>> GetAllAsync(CancellationToken cancellationToken);
-
-	/// <summary>
-	/// Gets the custom tables matching a filter
-	/// </summary>
-	Task<IReadOnlyList<CustomTable>> GetAllAsync(CustomTableFilter? filter, CancellationToken cancellationToken);
-
-	/// <summary>
-	/// Gets the custom tables matching a filter, with the response wrapper
-	/// </summary>
-	Task<CustomTablesResponse> GetResponseAsync(CustomTableFilter? filter, CancellationToken cancellationToken);
-
 	/// <summary>
 	/// Gets a custom table by ID with its details
 	/// </summary>

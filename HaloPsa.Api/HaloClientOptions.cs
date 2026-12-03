@@ -1,4 +1,4 @@
-﻿using HaloPsa.Api.RateLimiting;
+using HaloPsa.Api.RateLimiting;
 using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
 
@@ -130,6 +130,11 @@ public class HaloClientOptions
 	/// </example>
 	/// </remarks>
 	public string? BaseUrl { get; init; }
+
+	/// <summary>
+	/// Gets the limits every paged <c>GetAllAsync</c> reads a list under. Default is <see cref="PagingOptions.Default"/>
+	/// </summary>
+	public PagingOptions Paging { get; init; } = PagingOptions.Default;
 
 	/// <summary>
 	/// Gets or sets the rate limiter that paces every attempt sent to Halo, including retries, the re-send after a 401 and the token request.

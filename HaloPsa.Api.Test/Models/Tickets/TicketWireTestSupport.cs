@@ -15,7 +15,7 @@ internal static class TicketWireTestSupport
 	internal static (TicketsApiWrapper Wrapper, CapturingHandler Handler) Create(string responseJson)
 	{
 		var handler = new CapturingHandler(responseJson);
-		return (new TicketsApiWrapper(RestService.For<ITicketsApi>(handler.CreateClient())), handler);
+		return (new TicketsApiWrapper(RestService.For<ITicketsRefitApi>(handler.CreateClient()), PagingOptions.Default), handler);
 	}
 
 	internal static JsonElement SentBody(CapturingHandler handler) => JsonDocument.Parse(handler.RequestBodies[^1]!).RootElement;

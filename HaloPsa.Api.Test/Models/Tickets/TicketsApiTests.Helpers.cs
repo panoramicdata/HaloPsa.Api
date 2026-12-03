@@ -66,7 +66,7 @@ public partial class TicketsApiTests
 			_ = created.Ticket.Should().NotBeNull();
 
 			// Now get the updated ticket list
-			allTickets = await HaloClient.Psa.Tickets.GetAllAsync(CancellationToken.None);
+			allTickets = await HaloClient.Psa.Tickets.GetPageAsync(filter: null, CancellationToken.None);
 		}
 		catch (HaloApiException)
 		{
@@ -147,7 +147,7 @@ public partial class TicketsApiTests
 	private async Task<Ticket> EnsureTestTicketExistsAsync(CancellationToken cancellationToken)
 	{
 		// First check if we already have tickets
-		var existingTickets = await HaloClient.Psa.Tickets.GetAllAsync(cancellationToken);
+		var existingTickets = await HaloClient.Psa.Tickets.GetPageAsync(filter: null, cancellationToken);
 		if (existingTickets.Tickets.Count > 0)
 		{
 			return existingTickets.Tickets[0];
@@ -198,7 +198,7 @@ public partial class TicketsApiTests
 	{
 		// Check if we already have a ticket with this content
 		var filter = new TicketFilter { Search = content, Count = 1 };
-		var existing = await HaloClient.Psa.Tickets.GetAllAsync(filter, cancellationToken);
+		var existing = await HaloClient.Psa.Tickets.GetPageAsync(filter, cancellationToken);
 
 		if (existing.Tickets.Any(t => TicketMentions(t, content)))
 		{
@@ -230,7 +230,7 @@ public partial class TicketsApiTests
 	/// </summary>
 	private async Task EnsureTestTicketsExistAsync(int minimumCount, CancellationToken cancellationToken)
 	{
-		var existingTickets = await HaloClient.Psa.Tickets.GetAllAsync(cancellationToken);
+		var existingTickets = await HaloClient.Psa.Tickets.GetPageAsync(filter: null, cancellationToken);
 		var currentCount = existingTickets.Tickets.Count;
 
 		if (currentCount >= minimumCount)
@@ -278,8 +278,8 @@ public partial class TicketsApiTests
 	private async Task<TicketsResponse> QueryAsync(TicketFilter? filter)
 	{
 		var result = filter is null
-			? await HaloClient.Psa.Tickets.GetAllAsync(CancellationToken.None)
-			: await HaloClient.Psa.Tickets.GetAllAsync(filter, CancellationToken.None);
+			? await HaloClient.Psa.Tickets.GetPageAsync(filter: null, CancellationToken.None)
+			: await HaloClient.Psa.Tickets.GetPageAsync(filter, CancellationToken.None);
 
 		AssertTicketList(result);
 

@@ -6,18 +6,8 @@ namespace HaloPsa.Api.Interfaces;
 /// <summary>
 /// Interface for client contract operations. Read-only.
 /// </summary>
-public interface IClientContractsApi
+public interface IClientContractsApi : IPagedListApi<ClientContract, ClientContractFilter, ClientContractsResponse>
 {
-	/// <summary>
-	/// Gets one response of client contracts matching a filter
-	/// </summary>
-	Task<ClientContractsResponse> GetResponseAsync(ClientContractFilter? filter, CancellationToken cancellationToken);
-
-	/// <summary>
-	/// Gets every client contract matching a filter, paging through the whole list
-	/// </summary>
-	Task<IReadOnlyList<ClientContract>> GetAllPagedAsync(ClientContractFilter? filter, CancellationToken cancellationToken);
-
 	/// <summary>
 	/// Gets a client contract by ID
 	/// </summary>

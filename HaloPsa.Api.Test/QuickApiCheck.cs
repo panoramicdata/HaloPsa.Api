@@ -13,7 +13,7 @@ public class QuickApiCheck(IntegrationTestFixture fixture) : TestBase(fixture)
 		var filter = new TicketFilter { Count = 1 };
 
 		// Act - Get the first ticket to check its properties
-		var result = await HaloClient.Psa.Tickets.GetAllAsync(filter, CancellationToken);
+		var result = await HaloClient.Psa.Tickets.GetPageAsync(filter, CancellationToken);
 
 		// Assert
 		_ = result.Should().NotBeNull();
