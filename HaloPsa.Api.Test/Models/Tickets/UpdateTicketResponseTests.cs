@@ -205,7 +205,7 @@ public class UpdateTicketResponseTests
 	public async Task UpdateAsync_WhenHaloAnswersWithABareTicket_ReturnsItsId()
 	{
 		var handler = new CapturingHandler(T901);
-		var wrapper = new TicketsApiWrapper(RestService.For<ITicketsApi>(handler.CreateClient()));
+		var wrapper = new TicketsApiWrapper(RestService.For<ITicketsRefitApi>(handler.CreateClient()), PagingOptions.Default);
 
 		var response = await wrapper.UpdateAsync(901, new UpdateTicketRequest { Status = 2 }, CancellationToken.None);
 

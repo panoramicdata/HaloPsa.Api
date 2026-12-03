@@ -5,8 +5,11 @@ namespace HaloPsa.Api.Models.Sites;
 /// <summary>
 /// Response wrapper for site list operations
 /// </summary>
-public record SitesResponse
+public record SitesResponse : IListResponse<Site>
 {
+	/// <inheritdoc />
+	IReadOnlyList<Site> IListResponse<Site>.Items => Sites;
+
 	/// <summary>
 	/// The list of sites
 	/// </summary>
@@ -22,8 +25,7 @@ public record SitesResponse
 	/// against a tenant holding 60 sites returns <c>record_count: 3</c>.</para>
 	/// <para>With <c>pageinate=true</c> it is the TOTAL number of matching sites, repeated on every page
 	/// (checked against a live tenant on 2026-10-06: 62 sites gave <c>record_count: 62</c> for page sizes of
-	/// 60, 100 and 500 alike, and 0 for a page past the end). <c>SitesApiWrapper.GetAllPagedAsync</c> relies on
-	/// this to know when it has collected everything.</para>
+	/// 60, 100 and 500 alike, and 0 for a page past the end). A paged <c>GetAllAsync</c> uses it as a cross-check.</para>
 	/// </remarks>
 	[JsonPropertyName("record_count")]
 	public int RecordCount { get; init; }

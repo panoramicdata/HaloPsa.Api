@@ -6,19 +6,18 @@ namespace HaloPsa.Api.Infrastructure;
 /// <summary>
 /// Read-only access to ticket actions
 /// </summary>
-/// <param name="actionsApi">The underlying Actions API</param>
-public class ActionsApiWrapper(IActionsApi actionsApi) : IActionsApi
+/// <param name="actionsRefitApi">The underlying Refit client</param>
+public class ActionsApiWrapper(IActionsRefitApi actionsRefitApi) : IActionsApi
 {
 	/// <inheritdoc />
-	public Task<ActionsResponse> GetAllAsync(ActionFilter filter, CancellationToken cancellationToken)
-		=> actionsApi.GetAllAsync(filter, cancellationToken);
+	public async Task<IReadOnlyList<TicketAction>> GetAllAsync(ActionFilter filter, CancellationToken cancellationToken)
+		=> (await GetResponseAsync(filter, cancellationToken).ConfigureAwait(false)).Actions;
 
-	/// <summary>
-	/// Gets every action on a ticket
-	/// </summary>
-	/// <param name="ticketId">The ticket id</param>
-	/// <param name="cancellationToken">Cancellation token</param>
-	/// <returns>The ticket's actions</returns>
-	public Task<ActionsResponse> GetForTicketAsync(int ticketId, CancellationToken cancellationToken)
-		=> actionsApi.GetAllAsync(new ActionFilter { TicketId = ticketId }, cancellationToken);
+	/// <inheritdoc />
+	public Task<ActionsResponse> GetResponseAsync(ActionFilter filter, CancellationToken cancellationToken)
+		=> actionsRefitApi.GetResponseAsync(filter, cancellationToken);
+
+	/// <inheritdoc />
+	public Task<IReadOnlyList<TicketAction>> GetForTicketAsync(int ticketId, CancellationToken cancellationToken)
+		=> GetAllAsync(new ActionFilter { TicketId = ticketId }, cancellationToken);
 }

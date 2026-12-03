@@ -6,25 +6,27 @@ namespace HaloPsa.Api.Interfaces;
 /// <summary>
 /// Interface for Halo Categories API operations
 /// </summary>
-public interface ICategoriesApi
+public interface ICategoriesApi : IFilteredListApi<Category, CategoryFilter, CategoriesResponse>
 {
 	/// <summary>
-	/// Gets all categories from the Halo system
+	/// Gets a category by ID
 	/// </summary>
-	/// <param name="ticketTypeId">Filter by ticket type ID</param>
-	/// <param name="teamId">Filter by team ID</param>
-	/// <param name="cancellationToken">Cancellation token</param>
-	/// <returns>Response containing the list of categories</returns>
-	[Get("/api/Category")]
-	Task<CategoriesResponse> GetAllResponseAsync([Query][AliasAs("tickettype_id")] int? ticketTypeId, [Query][AliasAs("team_id")] int? teamId, CancellationToken cancellationToken);
+	Task<Category> GetByIdAsync(int id, CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Gets a specific category by ID
+	/// Gets a category by ID, with its details when <paramref name="includeDetails"/> is true
 	/// </summary>
-	/// <param name="id">The category ID</param>
-	/// <param name="includeDetails">Whether to include additional details</param>
-	/// <param name="cancellationToken">Cancellation token</param>
-	/// <returns>The category with the specified ID</returns>
+	Task<Category> GetByIdAsync(int id, bool includeDetails, CancellationToken cancellationToken);
+}
+
+/// <summary>Internal Refit interface for the Categories API</summary>
+public interface ICategoriesRefitApi
+{
+	/// <summary>Gets categories matching a filter</summary>
+	[Get("/api/Category")]
+	Task<CategoriesResponse> GetResponseAsync([Query] CategoryFilter? filter, CancellationToken cancellationToken);
+
+	/// <summary>Gets a category by ID</summary>
 	[Get("/api/Category/{id}")]
 	Task<Category> GetByIdAsync(int id, [Query][AliasAs("includedetails")] bool includeDetails, CancellationToken cancellationToken);
 }

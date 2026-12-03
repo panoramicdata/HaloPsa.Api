@@ -9,7 +9,7 @@ public class SimpleTicketsTest(IntegrationTestFixture fixture) : TestBase(fixtur
 	public async Task SimpleTicketsCall_ShouldWork()
 	{
 		// Act - Simple test to verify tickets API works
-		var result = await HaloClient.Psa.Tickets.GetAllAsync(CancellationToken);
+		var result = await HaloClient.Psa.Tickets.GetPageAsync(filter: null, CancellationToken);
 
 		// Assert
 		_ = result.Should().NotBeNull();

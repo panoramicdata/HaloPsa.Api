@@ -6,8 +6,11 @@ namespace HaloPsa.Api.Models.Projects;
 /// Response wrapper for Projects API - matches Halo API format
 /// Note: Projects API returns "tickets" array, not "projects"
 /// </summary>
-public record ProjectsResponse
+public record ProjectsResponse : IListResponse<Project>
 {
+	/// <inheritdoc />
+	IReadOnlyList<Project> IListResponse<Project>.Items => Projects;
+
 	/// <summary>
 	/// The total record count
 	/// </summary>

@@ -7,8 +7,11 @@ namespace HaloPsa.Api.Models.Categories;
 /// Response wrapper for category list operations
 /// </summary>
 [JsonConverter(typeof(CategoriesResponseConverter))]
-public record CategoriesResponse
+public record CategoriesResponse : IListResponse<Category>
 {
+	/// <inheritdoc />
+	IReadOnlyList<Category> IListResponse<Category>.Items => Categories;
+
 	/// <summary>
 	/// The list of categories
 	/// </summary>

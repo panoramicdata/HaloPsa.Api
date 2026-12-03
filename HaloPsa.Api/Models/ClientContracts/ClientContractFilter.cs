@@ -9,35 +9,8 @@ namespace HaloPsa.Api.Models.ClientContracts;
 /// Every property is sent under the query parameter name Halo itself documents (the <c>[AliasAs]</c> value),
 /// because Halo binds parameters case-insensitively but not across underscores.
 /// </remarks>
-public record ClientContractFilter
+public record ClientContractFilter : PagedFilter
 {
-	/// <summary>
-	/// Number of contracts to return when not paginating
-	/// </summary>
-	[AliasAs("count")]
-	public int? Count { get; init; }
-
-	/// <summary>
-	/// Whether to use pagination
-	/// </summary>
-	/// <remarks>
-	/// Halo spells the parameter <c>pageinate</c>.
-	/// </remarks>
-	[AliasAs("pageinate")]
-	public bool? Paginate { get; init; }
-
-	/// <summary>
-	/// Page number to return when paginating (starts at 1)
-	/// </summary>
-	[AliasAs("page_no")]
-	public int? PageNo { get; init; }
-
-	/// <summary>
-	/// Page size to use when paginating
-	/// </summary>
-	[AliasAs("page_size")]
-	public int? PageSize { get; init; }
-
 	/// <summary>
 	/// Only contracts belonging to this client
 	/// </summary>

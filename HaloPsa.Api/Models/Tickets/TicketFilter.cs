@@ -10,7 +10,7 @@ namespace HaloPsa.Api.Models.Tickets;
 /// parameter it does not recognise and returns unfiltered results, so a missing alias fails
 /// silently; <c>TicketFilterQueryStringTests</c> pins each one.
 /// </remarks>
-public partial record TicketFilter
+public partial record TicketFilter : PagedFilter
 {
 	private const string HaloDateFormat = "yyyy-MM-ddTHH:mm:ss";
 

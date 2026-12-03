@@ -7,8 +7,11 @@ namespace HaloPsa.Api.Models.Priorities;
 /// Response wrapper for priority list operations
 /// </summary>
 [JsonConverter(typeof(PrioritiesResponseConverter))]
-public record PrioritiesResponse
+public record PrioritiesResponse : IListResponse<Priority>
 {
+	/// <inheritdoc />
+	IReadOnlyList<Priority> IListResponse<Priority>.Items => Priorities;
+
 	/// <summary>
 	/// The list of priorities, one record per priority per SLA
 	/// </summary>

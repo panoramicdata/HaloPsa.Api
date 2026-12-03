@@ -19,6 +19,19 @@ internal static class PagedReader
 	/// Reads every item, restarting the listing if the reported total moves, and throws rather than return a list
 	/// it knows is incomplete
 	/// </summary>
+	/// <remarks>
+	/// <para>It reads to an empty page and never stops on the total alone. With <c>pageinate=true</c> Halo reports the
+	/// TOTAL number of matches in <c>record_count</c> on every page (checked against a live tenant: 62 sites gave
+	/// <c>record_count: 62</c> on each page, whatever the page size). Stopping on it cannot prove the list is
+	/// complete, so it is used only as a cross-check.</para>
+	/// <para>A total that moves restarts the listing. Pages are offsets into a list that can change while it is read:
+	/// a record added or deleted part-way through shifts every later row, so one is skipped or served twice, and
+	/// the two cases look identical from here. The total changes in both. A page reporting zero, Halo's answer past
+	/// the end, is ignored.</para>
+	/// <para>A finished listing must match its total. If it does not, the pages did not line up (for instance Halo
+	/// offset by a different page size than it returned), and this throws rather than return a list it knows is
+	/// incomplete. With no total there is nothing to check against, and the empty page is the only end.</para>
+	/// </remarks>
 	/// <param name="readPage">Reads one page by its 1-based number, returning the items and the record count Halo reported</param>
 	/// <param name="idOf">Reads an item's id, so an item seen twice is returned once</param>
 	/// <param name="options">The limits and message names</param>
@@ -85,10 +98,6 @@ internal static class PagedReader
 			$"Halo still had {options.ItemsName} to return after {options.MaxPages} pages of up to {options.PageSize}; stopping at the page limit.");
 	}
 
-	/// <summary>
-	/// Records the first non-zero total and reports whether this page's total differs from it. A zero total is
-	/// Halo's answer past the end of the list and says nothing either way.
-	/// </summary>
 	private static bool TotalHasMoved(int recordCount, ref int? firstTotal)
 	{
 		if (recordCount <= 0)

@@ -7,8 +7,11 @@ namespace HaloPsa.Api.Models.Statuses;
 /// Response wrapper for status list operations
 /// </summary>
 [JsonConverter(typeof(StatusesResponseConverter))]
-public record StatusesResponse
+public record StatusesResponse : IListResponse<Status>
 {
+	/// <inheritdoc />
+	IReadOnlyList<Status> IListResponse<Status>.Items => Statuses;
+
 	/// <summary>
 	/// The list of statuses
 	/// </summary>

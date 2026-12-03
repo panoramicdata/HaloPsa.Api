@@ -26,7 +26,7 @@ public class HaloClient : IHaloClient, IDisposable
 		_httpClient = DefaultHttpClientFactory.Create(options);
 
 		// Initialize API modules lazily
-		Psa = new Lazy<IPsaApi>(() => new PsaApi(_httpClient, _options.IsReadOnly)).Value;
+		Psa = new Lazy<IPsaApi>(() => new PsaApi(_httpClient, _options.IsReadOnly, _options.Paging)).Value;
 		ServiceDesk = new Lazy<IServiceDeskApi>(() => new ServiceDeskApi(_httpClient)).Value;
 		System = new Lazy<ISystemApi>(() => new SystemApi(_httpClient)).Value;
 	}

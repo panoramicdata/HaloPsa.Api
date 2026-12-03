@@ -18,7 +18,7 @@ public class TicketStatusAndAssignWireTests
 	private static (TicketsApiWrapper Wrapper, CapturingHandler Handler) Create()
 	{
 		var handler = new CapturingHandler(UpdatedJson);
-		return (new TicketsApiWrapper(RestService.For<ITicketsApi>(handler.CreateClient())), handler);
+		return (new TicketsApiWrapper(RestService.For<ITicketsRefitApi>(handler.CreateClient()), PagingOptions.Default), handler);
 	}
 
 	private static JsonElement SentTicket(CapturingHandler handler)

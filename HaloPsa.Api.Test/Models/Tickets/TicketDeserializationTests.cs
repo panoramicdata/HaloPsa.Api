@@ -35,7 +35,7 @@ public class TicketDeserializationTests
 	{
 		var handler = new CapturingHandler(TicketJson);
 
-		return await RestService.For<ITicketsApi>(handler.CreateClient())
+		return await RestService.For<ITicketsRefitApi>(handler.CreateClient())
 			.GetByIdAsync(4321, includeDetails: true, TestContext.Current.CancellationToken);
 	}
 

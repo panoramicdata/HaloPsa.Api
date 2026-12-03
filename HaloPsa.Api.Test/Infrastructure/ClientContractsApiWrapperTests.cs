@@ -14,10 +14,10 @@ namespace HaloPsa.Api.Test.Infrastructure;
 public class ClientContractsApiWrapperTests
 {
 	private static ClientContractsApiWrapper CreateWrapper(CapturingHandler handler)
-		=> new(RestService.For<IClientContractsRefitApi>(handler.CreateClient()));
+		=> new(RestService.For<IClientContractsRefitApi>(handler.CreateClient()), PagingOptions.Default);
 
 	[Fact]
-	public async Task GetResponseAsync_SendsHalosOwnParameterNames()
+	public async Task GetPageAsync_SendsHalosOwnParameterNames()
 	{
 		var handler = CapturingHandler.Returning("""{"contracts":[],"record_count":0}""");
 		var filter = new ClientContractFilter
@@ -35,11 +35,11 @@ public class ClientContractsApiWrapperTests
 			Search = "support"
 		};
 
-		_ = await CreateWrapper(handler).GetResponseAsync(filter, CancellationToken.None);
+		_ = await CreateWrapper(handler).GetPageAsync(filter, CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/ClientContract");
 		_ = handler.LastRequest.Query.Should().Be(
-			"?count=10&pageinate=True&page_no=2&page_size=50&client_id=21&site_id=33&device_id=44&includeinactive=True&excluderenewed=True&contract_type=3&search=support");
+			"?client_id=21&site_id=33&device_id=44&includeinactive=True&excluderenewed=True&contract_type=3&search=support&count=10&pageinate=True&page_no=2&page_size=50");
 	}
 
 	[Fact]
@@ -98,23 +98,23 @@ public class ClientContractsApiWrapperTests
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_PagesToTheEmptyPageAndKeepsTheCallersFilter()
+	public async Task GetAllAsync_PagesToTheEmptyPageAndKeepsTheCallersFilter()
 	{
 		var handler = new CapturingHandler(request => WrappedPage(request, total: 5, pageSize: 2));
 		var filter = new ClientContractFilter { ClientId = 21, IncludeInactive = true, PageSize = 2, Count = 99, Paginate = false };
 
-		var contracts = await CreateWrapper(handler).GetAllPagedAsync(filter, CancellationToken.None);
+		var contracts = await CreateWrapper(handler).GetAllAsync(filter, CancellationToken.None);
 
 		_ = contracts.Select(c => c.Id).Should().Equal(1, 2, 3, 4, 5);
 		_ = handler.Requests.Select(r => r.Query).Should().Equal(
-			"?pageinate=True&page_no=1&page_size=2&client_id=21&includeinactive=True",
-			"?pageinate=True&page_no=2&page_size=2&client_id=21&includeinactive=True",
-			"?pageinate=True&page_no=3&page_size=2&client_id=21&includeinactive=True",
-			"?pageinate=True&page_no=4&page_size=2&client_id=21&includeinactive=True");
+			"?client_id=21&includeinactive=True&pageinate=True&page_no=1&page_size=2",
+			"?client_id=21&includeinactive=True&pageinate=True&page_no=2&page_size=2",
+			"?client_id=21&includeinactive=True&pageinate=True&page_no=3&page_size=2",
+			"?client_id=21&includeinactive=True&pageinate=True&page_no=4&page_size=2");
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenHaloReturnsPlainArrays_ReadsAShortLastPageWithoutTreatingItAsAMovedTotal()
+	public async Task GetAllAsync_WhenHaloReturnsPlainArrays_ReadsAShortLastPageWithoutTreatingItAsAMovedTotal()
 	{
 		var handler = new CapturingHandler(request =>
 		{
@@ -122,14 +122,14 @@ public class ClientContractsApiWrapperTests
 			return JsonSerializer.Serialize(ids.Select(id => new { id }));
 		});
 
-		var contracts = await CreateWrapper(handler).GetAllPagedAsync(new ClientContractFilter { PageSize = 2 }, CancellationToken.None);
+		var contracts = await CreateWrapper(handler).GetAllAsync(new ClientContractFilter { PageSize = 2 }, CancellationToken.None);
 
 		_ = contracts.Select(c => c.Id).Should().Equal(1, 2, 3, 4, 5);
 		_ = handler.Requests.Should().HaveCount(4);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenTheWrapperHasNoRecordCount_ReadsAShortLastPage()
+	public async Task GetAllAsync_WhenTheWrapperHasNoRecordCount_ReadsAShortLastPage()
 	{
 		var handler = new CapturingHandler(request =>
 		{
@@ -137,13 +137,13 @@ public class ClientContractsApiWrapperTests
 			return JsonSerializer.Serialize(new { contracts = ids.Select(id => new { id }) });
 		});
 
-		var contracts = await CreateWrapper(handler).GetAllPagedAsync(new ClientContractFilter { PageSize = 2 }, CancellationToken.None);
+		var contracts = await CreateWrapper(handler).GetAllAsync(new ClientContractFilter { PageSize = 2 }, CancellationToken.None);
 
 		_ = contracts.Select(c => c.Id).Should().Equal(1, 2, 3);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenTheTotalDoesNotMatchTheRowsReturned_Throws()
+	public async Task GetAllAsync_WhenTheTotalDoesNotMatchTheRowsReturned_Throws()
 	{
 		var handler = new CapturingHandler(request =>
 		{
@@ -151,7 +151,7 @@ public class ClientContractsApiWrapperTests
 			return JsonSerializer.Serialize(new { contracts = ids.Select(id => new { id }), record_count = ids.Count == 0 ? 0 : 4 });
 		});
 
-		var act = () => CreateWrapper(handler).GetAllPagedAsync(new ClientContractFilter { PageSize = 2 }, CancellationToken.None);
+		var act = () => CreateWrapper(handler).GetAllAsync(new ClientContractFilter { PageSize = 2 }, CancellationToken.None);
 
 		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*reported 4 client contracts but 5 were returned*");
 	}

@@ -11,8 +11,11 @@ namespace HaloPsa.Api.Models.ClientContracts;
 /// array or wrapped under <c>contracts</c>.
 /// </remarks>
 [JsonConverter(typeof(ClientContractsResponseConverter))]
-public record ClientContractsResponse
+public record ClientContractsResponse : IListResponse<ClientContract>
 {
+	/// <inheritdoc />
+	IReadOnlyList<ClientContract> IListResponse<ClientContract>.Items => Contracts;
+
 	/// <summary>
 	/// The list of contracts
 	/// </summary>

@@ -26,8 +26,8 @@ public class MetadataApiTests
 	{
 		var handler = new CapturingHandler(StatusArray);
 
-		var response = await RestService.For<IStatusesApi>(handler.CreateClient())
-			.GetAllResponseAsync(TestContext.Current.CancellationToken);
+		var response = await RestService.For<IStatusesRefitApi>(handler.CreateClient())
+			.GetResponseAsync(TestContext.Current.CancellationToken);
 
 		_ = handler.RequestUri!.AbsolutePath.Should().Be("/api/Status");
 		_ = response.Statuses.Select(s => s.Name).Should().Equal("New", "Closed");
@@ -39,8 +39,8 @@ public class MetadataApiTests
 	{
 		var handler = new CapturingHandler("""{ "record_count": 1, "statuses": [ { "id": 1, "name": "New" } ] }""");
 
-		var response = await RestService.For<IStatusesApi>(handler.CreateClient())
-			.GetAllResponseAsync(TestContext.Current.CancellationToken);
+		var response = await RestService.For<IStatusesRefitApi>(handler.CreateClient())
+			.GetResponseAsync(TestContext.Current.CancellationToken);
 
 		_ = response.Statuses.Should().ContainSingle().Which.Name.Should().Be("New");
 	}
@@ -50,8 +50,8 @@ public class MetadataApiTests
 	{
 		var handler = new CapturingHandler(PriorityArray);
 
-		var response = await RestService.For<IPrioritiesApi>(handler.CreateClient())
-			.GetAllResponseAsync(TestContext.Current.CancellationToken);
+		var response = await RestService.For<IPrioritiesRefitApi>(handler.CreateClient())
+			.GetResponseAsync(TestContext.Current.CancellationToken);
 
 		_ = handler.RequestUri!.AbsolutePath.Should().Be("/api/Priority");
 		_ = response.Priorities.Should().HaveCount(2);
@@ -65,11 +65,14 @@ public class MetadataApiTests
 	}
 
 	[Theory]
-	[InlineData(typeof(ICategoriesApi), "/api/Category")]
-	[InlineData(typeof(ISitesApi), "/api/Site")]
-	[InlineData(typeof(ITeamsApi), "/api/Team")]
-	[InlineData(typeof(IStatusesApi), "/api/Status")]
-	[InlineData(typeof(IPrioritiesApi), "/api/Priority")]
+	[InlineData(typeof(ICategoriesRefitApi), "/api/Category")]
+	[InlineData(typeof(ISitesRefitApi), "/api/Site")]
+	[InlineData(typeof(ITeamsRefitApi), "/api/Team")]
+	[InlineData(typeof(IStatusesRefitApi), "/api/Status")]
+	[InlineData(typeof(IPrioritiesRefitApi), "/api/Priority")]
+	[InlineData(typeof(IActionsRefitApi), "/api/Actions")]
+	[InlineData(typeof(IProjectsRefitApi), "/api/Projects")]
+	[InlineData(typeof(ITicketsRefitApi), "/api/Tickets")]
 	public void EveryMetadataRoute_IsUnderApi(Type api, string expectedListRoute)
 	{
 		var routes = api.GetMethods()

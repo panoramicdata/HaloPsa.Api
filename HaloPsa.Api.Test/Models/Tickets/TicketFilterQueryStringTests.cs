@@ -18,9 +18,9 @@ public class TicketFilterQueryStringTests
 	private static async Task<NameValueCollection> SendAsync(TicketFilter filter)
 	{
 		var handler = new CapturingHandler("""{"record_count":0,"tickets":[]}""");
-		var wrapper = new TicketsApiWrapper(RestService.For<ITicketsApi>(handler.CreateClient()));
+		var wrapper = new TicketsApiWrapper(RestService.For<ITicketsRefitApi>(handler.CreateClient()), PagingOptions.Default);
 
-		_ = await wrapper.GetAllAsync(filter, TestContext.Current.CancellationToken);
+		_ = await wrapper.GetPageAsync(filter, TestContext.Current.CancellationToken);
 
 		return handler.Query;
 	}
@@ -62,7 +62,7 @@ public class TicketFilterQueryStringTests
 
 	[Theory]
 	[MemberData(nameof(SingleParameterCases))]
-	public async Task GetAllAsync_SendsEachFilterUnderItsHaloParameterName(
+	public async Task GetPageAsync_SendsEachFilterUnderItsHaloParameterName(
 		string property,
 		TicketFilter filter,
 		string expectedName,
@@ -75,7 +75,7 @@ public class TicketFilterQueryStringTests
 	}
 
 	[Fact]
-	public async Task GetAllAsync_DatesAreSentAsIsoWithTheirDateSearchField()
+	public async Task GetPageAsync_DatesAreSentAsIsoWithTheirDateSearchField()
 	{
 		var query = await SendAsync(new TicketFilter
 		{
@@ -94,7 +94,7 @@ public class TicketFilterQueryStringTests
 	}
 
 	[Fact]
-	public async Task GetAllAsync_StartDateWithoutDateSearch_SearchesTheOpenedDateAsDocumented()
+	public async Task GetPageAsync_StartDateWithoutDateSearch_SearchesTheOpenedDateAsDocumented()
 	{
 		var query = await SendAsync(new TicketFilter { StartDate = new DateTime(2026, 9, 1) });
 
@@ -102,7 +102,7 @@ public class TicketFilterQueryStringTests
 	}
 
 	[Fact]
-	public async Task GetAllAsync_NoDates_SendsNoDateSearch()
+	public async Task GetPageAsync_NoDates_SendsNoDateSearch()
 	{
 		var query = await SendAsync(new TicketFilter { Count = 1 });
 
@@ -110,7 +110,7 @@ public class TicketFilterQueryStringTests
 	}
 
 	[Fact]
-	public async Task GetAllAsync_UnsetPropertiesAreNotSent()
+	public async Task GetPageAsync_UnsetPropertiesAreNotSent()
 	{
 		var query = await SendAsync(new TicketFilter());
 
@@ -118,7 +118,7 @@ public class TicketFilterQueryStringTests
 	}
 
 	[Fact]
-	public async Task GetAllAsync_PropertiesWithNoHaloEquivalentAreNotSent()
+	public async Task GetPageAsync_PropertiesWithNoHaloEquivalentAreNotSent()
 	{
 #pragma warning disable CS0618 // Exercising the obsolete members is the point of this test
 		var query = await SendAsync(new TicketFilter { UnassignedOnly = true, IncludeChildren = true, IncludeDetails = true });

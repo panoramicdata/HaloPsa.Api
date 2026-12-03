@@ -5,8 +5,11 @@ namespace HaloPsa.Api.Models.Tickets;
 /// <summary>
 /// Response wrapper for ticket collections with pagination support
 /// </summary>
-public record TicketsResponse
+public record TicketsResponse : IListResponse<Ticket>
 {
+	/// <inheritdoc />
+	IReadOnlyList<Ticket> IListResponse<Ticket>.Items => Tickets;
+
 	/// <summary>
 	/// The list of tickets returned
 	/// </summary>

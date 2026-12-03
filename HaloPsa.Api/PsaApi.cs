@@ -8,24 +8,24 @@ namespace HaloPsa.Api;
 /// <summary>
 /// Implementation of PSA API module
 /// </summary>
-internal sealed class PsaApi(HttpClient _httpClient, bool? readOnly = null) : IPsaApi
+internal sealed class PsaApi(HttpClient _httpClient, bool? readOnly = null, PagingOptions? pagingOptions = null) : IPsaApi
 {
 	private static readonly RefitSettings _refitSettings = CreateRefitSettings();
 
-	public TicketsApiWrapper Tickets { get; } = new Lazy<TicketsApiWrapper>(() => new TicketsApiWrapper(RestService.For<ITicketsApi>(_httpClient, _refitSettings), readOnly)).Value;
+	public TicketsApiWrapper Tickets { get; } = new Lazy<TicketsApiWrapper>(() => new TicketsApiWrapper(RestService.For<ITicketsRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default, readOnly)).Value;
 	public TicketTypesApiWrapper TicketTypes { get; } = new Lazy<TicketTypesApiWrapper>(() => new TicketTypesApiWrapper(RestService.For<ITicketTypesRefitApi>(_httpClient, _refitSettings))).Value;
-	public UsersApiWrapper Users { get; } = new Lazy<UsersApiWrapper>(() => new UsersApiWrapper(RestService.For<IUsersRefitApi>(_httpClient, _refitSettings))).Value;
-	public ClientsApiWrapper Clients { get; } = new Lazy<ClientsApiWrapper>(() => new ClientsApiWrapper(RestService.For<IClientsRefitApi>(_httpClient, _refitSettings))).Value;
-	public AssetsApiWrapper Assets { get; } = new Lazy<AssetsApiWrapper>(() => new AssetsApiWrapper(RestService.For<IAssetsRefitApi>(_httpClient, _refitSettings))).Value;
-	public ProjectsApiWrapper Projects { get; } = new Lazy<ProjectsApiWrapper>(() => new ProjectsApiWrapper(RestService.For<IProjectsRefitApi>(_httpClient, _refitSettings))).Value;
-	public StatusesApiWrapper Statuses { get; } = new Lazy<StatusesApiWrapper>(() => new StatusesApiWrapper(RestService.For<IStatusesApi>(_httpClient, _refitSettings))).Value;
-	public PrioritiesApiWrapper Priorities { get; } = new PrioritiesApiWrapper(RestService.For<IPrioritiesApi>(_httpClient, _refitSettings));
-	public TeamsApiWrapper Teams { get; } = new Lazy<TeamsApiWrapper>(() => new TeamsApiWrapper(RestService.For<ITeamsApi>(_httpClient, _refitSettings))).Value;
-	public CategoriesApiWrapper Categories { get; } = new Lazy<CategoriesApiWrapper>(() => new CategoriesApiWrapper(RestService.For<ICategoriesApi>(_httpClient, _refitSettings))).Value;
-	public ActionsApiWrapper Actions { get; } = new ActionsApiWrapper(RestService.For<IActionsApi>(_httpClient, _refitSettings));
-	public SitesApiWrapper Sites { get; } = new Lazy<SitesApiWrapper>(() => new SitesApiWrapper(RestService.For<ISitesApi>(_httpClient, _refitSettings))).Value;
+	public UsersApiWrapper Users { get; } = new Lazy<UsersApiWrapper>(() => new UsersApiWrapper(RestService.For<IUsersRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default)).Value;
+	public ClientsApiWrapper Clients { get; } = new Lazy<ClientsApiWrapper>(() => new ClientsApiWrapper(RestService.For<IClientsRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default)).Value;
+	public AssetsApiWrapper Assets { get; } = new Lazy<AssetsApiWrapper>(() => new AssetsApiWrapper(RestService.For<IAssetsRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default)).Value;
+	public ProjectsApiWrapper Projects { get; } = new Lazy<ProjectsApiWrapper>(() => new ProjectsApiWrapper(RestService.For<IProjectsRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default)).Value;
+	public StatusesApiWrapper Statuses { get; } = new Lazy<StatusesApiWrapper>(() => new StatusesApiWrapper(RestService.For<IStatusesRefitApi>(_httpClient, _refitSettings))).Value;
+	public PrioritiesApiWrapper Priorities { get; } = new PrioritiesApiWrapper(RestService.For<IPrioritiesRefitApi>(_httpClient, _refitSettings));
+	public TeamsApiWrapper Teams { get; } = new Lazy<TeamsApiWrapper>(() => new TeamsApiWrapper(RestService.For<ITeamsRefitApi>(_httpClient, _refitSettings))).Value;
+	public CategoriesApiWrapper Categories { get; } = new Lazy<CategoriesApiWrapper>(() => new CategoriesApiWrapper(RestService.For<ICategoriesRefitApi>(_httpClient, _refitSettings))).Value;
+	public ActionsApiWrapper Actions { get; } = new ActionsApiWrapper(RestService.For<IActionsRefitApi>(_httpClient, _refitSettings));
+	public SitesApiWrapper Sites { get; } = new Lazy<SitesApiWrapper>(() => new SitesApiWrapper(RestService.For<ISitesRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default)).Value;
 	public ReportsApiWrapper Reports { get; } = new Lazy<ReportsApiWrapper>(() => new ReportsApiWrapper(RestService.For<IReportsRefitApi>(_httpClient, _refitSettings))).Value;
-	public ClientContractsApiWrapper ClientContracts { get; } = new Lazy<ClientContractsApiWrapper>(() => new ClientContractsApiWrapper(RestService.For<IClientContractsRefitApi>(_httpClient, _refitSettings))).Value;
+	public ClientContractsApiWrapper ClientContracts { get; } = new Lazy<ClientContractsApiWrapper>(() => new ClientContractsApiWrapper(RestService.For<IClientContractsRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default)).Value;
 	public CustomTablesApiWrapper CustomTables { get; } = new Lazy<CustomTablesApiWrapper>(() => new CustomTablesApiWrapper(RestService.For<ICustomTablesRefitApi>(_httpClient, _refitSettings))).Value;
 
 	private static RefitSettings CreateRefitSettings()

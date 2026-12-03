@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using HaloPsa.Api.Interfaces;
+using HaloPsa.Api.Models.Categories;
 using Refit;
 
 namespace HaloPsa.Api.Test.Infrastructure;
@@ -19,22 +20,22 @@ public class QueryParameterNameTests
 		=> RestService.For<T>(new HttpClient(handler) { BaseAddress = _baseAddress });
 
 	[Fact]
-	public async Task CategoriesGetAll_SendsTicketTypeAndTeamInHalosSpelling()
+	public async Task CategoryFilter_SendsHalosOwnParameterNames()
 	{
 		var handler = CapturingHandler.Returning("""{"categories":[],"record_count":0}""");
-		var client = CreateClient<ICategoriesApi>(handler);
+		var client = CreateClient<ICategoriesRefitApi>(handler);
 
-		_ = await client.GetAllResponseAsync(ticketTypeId: 4, teamId: 9, CancellationToken.None);
+		_ = await client.GetResponseAsync(new CategoryFilter { TicketTypeId = 4, TeamId = 9, ClientId = 2 }, CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Category");
-		_ = handler.LastRequest.Query.Should().Be("?tickettype_id=4&team_id=9");
+		_ = handler.LastRequest.Query.Should().Be("?tickettype_id=4&team_id=9&client_id=2");
 	}
 
 	[Fact]
 	public async Task CategoriesGetById_SendsIncludeDetailsInHalosSpelling()
 	{
 		var handler = CapturingHandler.Returning("""{"id":7}""");
-		var client = CreateClient<ICategoriesApi>(handler);
+		var client = CreateClient<ICategoriesRefitApi>(handler);
 
 		_ = await client.GetByIdAsync(7, includeDetails: true, CancellationToken.None);
 
@@ -46,7 +47,7 @@ public class QueryParameterNameTests
 	public async Task PrioritiesGetById_SendsIncludeDetailsInHalosSpelling()
 	{
 		var handler = CapturingHandler.Returning("""{"id":"7"}""");
-		var client = CreateClient<IPrioritiesApi>(handler);
+		var client = CreateClient<IPrioritiesRefitApi>(handler);
 
 		_ = await client.GetByIdAsync("7", includeDetails: true, CancellationToken.None);
 
@@ -58,7 +59,7 @@ public class QueryParameterNameTests
 	public async Task StatusesGetById_SendsIncludeDetailsInHalosSpelling()
 	{
 		var handler = CapturingHandler.Returning("""{"id":7}""");
-		var client = CreateClient<IStatusesApi>(handler);
+		var client = CreateClient<IStatusesRefitApi>(handler);
 
 		_ = await client.GetByIdAsync(7, includeDetails: true, CancellationToken.None);
 
@@ -70,7 +71,7 @@ public class QueryParameterNameTests
 	public async Task TeamsGetById_SendsIncludeDetailsInHalosSpelling()
 	{
 		var handler = CapturingHandler.Returning("""{"id":7}""");
-		var client = CreateClient<ITeamsApi>(handler);
+		var client = CreateClient<ITeamsRefitApi>(handler);
 
 		_ = await client.GetByIdAsync(7, includeDetails: true, CancellationToken.None);
 
@@ -82,7 +83,7 @@ public class QueryParameterNameTests
 	public async Task TicketsGetById_SendsIncludeDetailsInHalosSpelling()
 	{
 		var handler = CapturingHandler.Returning("""{"id":7,"summary":"s","status_id":1,"client_id":2,"user_id":3}""");
-		var client = CreateClient<ITicketsApi>(handler);
+		var client = CreateClient<ITicketsRefitApi>(handler);
 
 		_ = await client.GetByIdAsync(7, includeDetails: true, CancellationToken.None);
 

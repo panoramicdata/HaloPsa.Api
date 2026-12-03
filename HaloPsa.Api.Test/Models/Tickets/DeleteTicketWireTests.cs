@@ -15,7 +15,7 @@ public class DeleteTicketWireTests
 	private static (TicketsApiWrapper Wrapper, CapturingHandler Handler) Create()
 	{
 		var handler = new CapturingHandler("");
-		return (new TicketsApiWrapper(RestService.For<ITicketsApi>(handler.CreateClient())), handler);
+		return (new TicketsApiWrapper(RestService.For<ITicketsRefitApi>(handler.CreateClient()), PagingOptions.Default), handler);
 	}
 
 	private static void AssertDeleteSent(CapturingHandler handler, string query)

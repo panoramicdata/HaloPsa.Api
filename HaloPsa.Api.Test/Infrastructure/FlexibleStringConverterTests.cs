@@ -109,10 +109,10 @@ public class FlexibleStringConverterTests
 			]}],"record_count":1}
 			""";
 		var handler = new CapturingHandler(_ => json);
-		var client = Refit.RestService.For<HaloPsa.Api.Interfaces.ITicketsApi>(
+		var client = Refit.RestService.For<HaloPsa.Api.Interfaces.ITicketsRefitApi>(
 			new HttpClient(handler) { BaseAddress = new Uri("https://example.invalid") });
 
-		var response = await client.GetAllAsync(CancellationToken.None);
+		var response = await client.GetResponseAsync(filter: null, CancellationToken.None);
 
 		var fields = response.Tickets.Single().CustomFields!;
 		_ = fields.Select(f => f.Display).Should().Equal("42", null, "true");

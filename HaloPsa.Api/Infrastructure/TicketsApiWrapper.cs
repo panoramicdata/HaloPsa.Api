@@ -7,7 +7,8 @@ namespace HaloPsa.Api.Infrastructure;
 /// <summary>
 /// Wrapper for the Tickets API that provides convenience methods
 /// </summary>
-/// <param name="ticketsApi">The underlying Tickets API</param>
+/// <param name="ticketsApi">The underlying Refit client</param>
+/// <param name="paging">The paging limits for <c>GetAllAsync</c></param>
 /// <param name="readOnly">
 /// When <see langword="true"/>, every write refuses before a request is sent. <see langword="null"/>
 /// - the default - means read/write, so existing callers are unaffected. See
@@ -18,9 +19,10 @@ namespace HaloPsa.Api.Infrastructure;
 /// ticket passes through this one type, so this is the only place it can be enforced completely -
 /// and enforcement that can be bypassed by calling a different overload is not enforcement.
 /// </remarks>
-public partial class TicketsApiWrapper(ITicketsApi ticketsApi, bool? readOnly = null) : ITicketsApi
+public partial class TicketsApiWrapper(ITicketsRefitApi ticketsApi, PagingOptions paging, bool? readOnly = null)
+	: PagedListApi<Ticket, TicketFilter, TicketsResponse>(paging, "ticket", "tickets", ticket => ticket.Id), ITicketsApi
 {
-	private readonly ITicketsApi _ticketsApi = ticketsApi;
+	private readonly ITicketsRefitApi _ticketsApi = ticketsApi;
 
 	private readonly bool? _readOnly = readOnly;
 
@@ -30,8 +32,8 @@ public partial class TicketsApiWrapper(ITicketsApi ticketsApi, bool? readOnly = 
 	public bool IsReadOnly => _readOnly == true;
 
 	/// <inheritdoc />
-	public Task<TicketsResponse> GetAllAsync(TicketFilter? filter, CancellationToken cancellationToken)
-		=> _ticketsApi.GetAllAsync(WithDefaultDateSearch(filter), cancellationToken);
+	protected override Task<TicketsResponse> SendAsync(TicketFilter? filter, CancellationToken cancellationToken)
+		=> _ticketsApi.GetResponseAsync(WithDefaultDateSearch(filter), cancellationToken);
 
 	// Halo applies startdate/enddate to whichever column datesearch names, so dates without it
 	// would not mean "created", as TicketFilter documents.
@@ -39,10 +41,6 @@ public partial class TicketsApiWrapper(ITicketsApi ticketsApi, bool? readOnly = 
 		=> filter is { DateSearch: null } && (filter.StartDate.HasValue || filter.EndDate.HasValue)
 			? filter with { DateSearch = TicketDateSearch.DateOccurred }
 			: filter;
-
-	/// <inheritdoc />
-	public Task<TicketsResponse> GetAllAsync(CancellationToken cancellationToken)
-		=> _ticketsApi.GetAllAsync(cancellationToken);
 
 	/// <inheritdoc />
 	public Task<Ticket> GetByIdAsync(int id, bool includeDetails, CancellationToken cancellationToken)

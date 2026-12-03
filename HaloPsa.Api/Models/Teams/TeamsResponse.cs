@@ -7,8 +7,11 @@ namespace HaloPsa.Api.Models.Teams;
 /// Response wrapper for team list operations
 /// </summary>
 [JsonConverter(typeof(TeamsResponseConverter))]
-public record TeamsResponse
+public record TeamsResponse : IListResponse<Team>
 {
+	/// <inheritdoc />
+	IReadOnlyList<Team> IListResponse<Team>.Items => Teams;
+
 	/// <summary>
 	/// The list of teams
 	/// </summary>

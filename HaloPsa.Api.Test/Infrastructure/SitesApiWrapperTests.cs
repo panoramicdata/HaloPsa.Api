@@ -24,7 +24,7 @@ public class SitesApiWrapperTests
 	public async Task SiteFilter_SendsHalosOwnParameterNames()
 	{
 		var handler = CapturingHandler.Returning("""{"sites":[],"record_count":0}""");
-		var client = CreateClient<ISitesApi>(handler);
+		var client = CreateClient<ISitesRefitApi>(handler);
 		var filter = new SiteFilter
 		{
 			Count = 10,
@@ -37,29 +37,18 @@ public class SitesApiWrapperTests
 			Search = "london"
 		};
 
-		_ = await client.GetAllResponseAsync(filter, CancellationToken.None);
+		_ = await client.GetResponseAsync(filter, CancellationToken.None);
 
 		_ = handler.LastRequest.AbsolutePath.Should().Be("/api/Site");
 		_ = handler.LastRequest.Query.Should().Be(
-			"?count=10&pageinate=True&page_no=2&page_size=100&client_id=5&includeinactive=True&include_custom_fields=901%2C902&search=london");
-	}
-
-	[Fact]
-	public async Task SitesLegacyOverload_SendsHalosOwnParameterNames()
-	{
-		var handler = CapturingHandler.Returning("""{"sites":[],"record_count":0}""");
-		var client = CreateClient<ISitesApi>(handler);
-
-		_ = await client.GetAllResponseAsync(5, includeInactive: true, CancellationToken.None);
-
-		_ = handler.LastRequest.Query.Should().Be("?client_id=5&includeinactive=True");
+			"?client_id=5&includeinactive=True&include_custom_fields=901%2C902&search=london&count=10&pageinate=True&page_no=2&page_size=100");
 	}
 
 	[Fact]
 	public async Task SitesGetById_SendsIncludeDetailsInHalosSpelling()
 	{
 		var handler = CapturingHandler.Returning("""{"id":7}""");
-		var client = CreateClient<ISitesApi>(handler);
+		var client = CreateClient<ISitesRefitApi>(handler);
 
 		_ = await client.GetByIdAsync(7, includeDetails: true, CancellationToken.None);
 
@@ -68,12 +57,12 @@ public class SitesApiWrapperTests
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenHaloReportsTheTotal_ReadsToTheEmptyPageAndReturnsEverySite()
+	public async Task GetAllAsync_WhenHaloReportsTheTotal_ReadsToTheEmptyPageAndReturnsEverySite()
 	{
 		var handler = new CapturingHandler(SimulatedHalo(totalSites: 237));
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = sites.Should().HaveCount(237);
 		_ = sites.Select(s => s.Id).Should().OnlyHaveUniqueItems();
@@ -85,25 +74,25 @@ public class SitesApiWrapperTests
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenTheTotalIsAnExactMultipleOfThePageSize_StillEndsOnTheEmptyPage()
+	public async Task GetAllAsync_WhenTheTotalIsAnExactMultipleOfThePageSize_StillEndsOnTheEmptyPage()
 	{
 		var handler = new CapturingHandler(SimulatedHalo(totalSites: 200));
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = sites.Should().HaveCount(200);
 		_ = handler.Requests.Should().HaveCount(3);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenHaloCapsThePageBelowTheRequestedSize_StillCollectsEverySite()
+	public async Task GetAllAsync_WhenHaloCapsThePageBelowTheRequestedSize_StillCollectsEverySite()
 	{
 		// Halo is asked for 100 per page but only ever returns 50, offsetting by the 50 it returned.
 		var handler = new CapturingHandler(SimulatedHalo(totalSites: 120, maxPageSize: 50));
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = sites.Should().HaveCount(120);
 		_ = sites.Select(s => s.Id).Should().OnlyHaveUniqueItems();
@@ -111,58 +100,58 @@ public class SitesApiWrapperTests
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenFirstPageIsEmpty_ReturnsNothingAfterOneRequest()
+	public async Task GetAllAsync_WhenFirstPageIsEmpty_ReturnsNothingAfterOneRequest()
 	{
 		var handler = new CapturingHandler(SimulatedHalo(totalSites: 0));
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = sites.Should().BeEmpty();
 		_ = handler.Requests.Should().HaveCount(1);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_KeepsTheCallersFilterAndPageSize_ButForcesPagination()
+	public async Task GetAllAsync_KeepsTheCallersFilterAndPageSize_ButForcesPagination()
 	{
 		var handler = new CapturingHandler(SimulatedHalo(totalSites: 2));
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 		var filter = new SiteFilter { ClientId = 5, PageSize = 10, Paginate = false, PageNo = 9, IncludeCustomFields = "901" };
 
-		var sites = await wrapper.GetAllPagedAsync(filter, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter, CancellationToken.None);
 
 		_ = sites.Should().HaveCount(2);
 		_ = handler.Requests.Select(r => r.Query).Should().Equal(
-			"?pageinate=True&page_no=1&page_size=10&client_id=5&include_custom_fields=901",
-			"?pageinate=True&page_no=2&page_size=10&client_id=5&include_custom_fields=901");
+			"?client_id=5&include_custom_fields=901&pageinate=True&page_no=1&page_size=10",
+			"?client_id=5&include_custom_fields=901&pageinate=True&page_no=2&page_size=10");
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_DoesNotSendTheCallersCount()
+	public async Task GetAllAsync_DoesNotSendTheCallersCount()
 	{
 		var handler = new CapturingHandler(SimulatedHalo(totalSites: 3));
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		_ = await wrapper.GetAllPagedAsync(new SiteFilter { Count = 500 }, CancellationToken.None);
+		_ = await wrapper.GetAllAsync(new SiteFilter { Count = 500 }, CancellationToken.None);
 
 		_ = handler.Requests.Should().OnlyContain(r => CapturingHandler.ParseQuery(r)["count"] == null);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenHaloIgnoresPageNo_ThrowsAtOnceInsteadOfRequestingEveryPage()
+	public async Task GetAllAsync_WhenHaloIgnoresPageNo_ThrowsAtOnceInsteadOfRequestingEveryPage()
 	{
 		// Every page is the same 100 sites, while the total says there are 250.
 		var handler = CapturingHandler.Returning(SitesJson(100, firstId: 1, recordCount: 250));
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var act = () => wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var act = () => wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*page 2 holding only sites already received*");
 		_ = handler.Requests.Should().HaveCount(2);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenHaloOffsetsByTheRequestedSizeButReturnsFewer_ThrowsRatherThanReturnAPartialList()
+	public async Task GetAllAsync_WhenHaloOffsetsByTheRequestedSizeButReturnsFewer_ThrowsRatherThanReturnAPartialList()
 	{
 		// 120 sites, 100 requested per page, 50 returned, but the offset worked out from the 100: page 1 is sites
 		// 1-50, page 2 is 101-120, page 3 is empty - 70 of 120, with 51-100 never seen.
@@ -175,15 +164,15 @@ public class SitesApiWrapperTests
 			var onThisPage = Math.Clamp(120 - skipped, 0, 50);
 			return SitesJson(onThisPage, firstId: skipped + 1, recordCount: onThisPage == 0 ? 0 : 120);
 		});
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var act = () => wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var act = () => wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*reported 120 sites but 70 were returned before the empty page 3*");
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenTheTotalIsLowerThanTheRowsReturned_ThrowsRatherThanStopEarly()
+	public async Task GetAllAsync_WhenTheTotalIsLowerThanTheRowsReturned_ThrowsRatherThanStopEarly()
 	{
 		// 250 rows exist but Halo reports 200. Stopping on the total would silently drop 50.
 		var handler = new CapturingHandler(request =>
@@ -193,58 +182,58 @@ public class SitesApiWrapperTests
 			var onThisPage = Math.Clamp(250 - skipped, 0, 100);
 			return SitesJson(onThisPage, firstId: skipped + 1, recordCount: onThisPage == 0 ? 0 : 200);
 		});
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var act = () => wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var act = () => wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*reported 200 sites but 250 were returned*");
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenASiteIsDeletedFromAnEarlierPageMidListing_RestartsAndReturnsEverySurvivingSite()
+	public async Task GetAllAsync_WhenASiteIsDeletedFromAnEarlierPageMidListing_RestartsAndReturnsEverySurvivingSite()
 	{
 		// 150 sites. Site 50 is deleted after page 1 is served, so every later row moves back one: without a restart
 		// site 101 would never be served and deleted site 50 would be returned.
 		var live = new SimulatedSiteList(Enumerable.Range(1, 150));
 		live.AfterRequest(1, list => list.Remove(50));
 		var handler = new CapturingHandler(live.Respond);
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = sites.Select(s => s.Id).Should().BeEquivalentTo(Enumerable.Range(1, 150).Where(id => id != 50));
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenASiteIsAddedAtTheFrontMidListing_RestartsAndReturnsEverySite()
+	public async Task GetAllAsync_WhenASiteIsAddedAtTheFrontMidListing_RestartsAndReturnsEverySite()
 	{
 		var live = new SimulatedSiteList(Enumerable.Range(1, 150));
 		live.AfterRequest(1, list => list.Insert(0, 1000));
 		var handler = new CapturingHandler(live.Respond);
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = sites.Select(s => s.Id).Should().BeEquivalentTo(Enumerable.Range(1, 150).Append(1000));
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenTheTotalNeverSettles_ThrowsAfterMaxAttempts()
+	public async Task GetAllAsync_WhenTheTotalNeverSettles_ThrowsAfterMaxAttempts()
 	{
 		// A site is added after every request, so every pass sees the total move.
 		var live = new SimulatedSiteList(Enumerable.Range(1, 150));
 		var nextId = 10_000;
 		live.AfterEveryRequest(list => list.Add(nextId++));
 		var handler = new CapturingHandler(live.Respond);
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var act = () => wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var act = () => wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
-		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*kept changing*{SitesApiWrapper.MaxAttempts} attempts*");
+		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*kept changing*{PagingOptions.Default.MaxAttempts} attempts*");
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenOnePageReportsAZeroTotal_IgnoresIt()
+	public async Task GetAllAsync_WhenOnePageReportsAZeroTotal_IgnoresIt()
 	{
 		// Halo answers record_count: 0 past the end of the list. A zero on a page with rows must not count as the
 		// total moving - remove the RecordCount > 0 check and this restarts until it gives up.
@@ -258,16 +247,16 @@ public class SitesApiWrapperTests
 				_ => SitesJson(0, firstId: 151, recordCount: 0),
 			};
 		});
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = sites.Should().HaveCount(150);
 		_ = handler.Requests.Should().HaveCount(3);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenTheTotalIsNeverReached_StopsAtTheMaxPagesBackstop()
+	public async Task GetAllAsync_WhenTheTotalIsNeverReached_StopsAtTheMaxPagesBackstop()
 	{
 		// Every page is new and never empty, so only the backstop can end it.
 		var handler = new CapturingHandler(request =>
@@ -275,32 +264,32 @@ public class SitesApiWrapperTests
 			var pageNo = int.Parse(CapturingHandler.ParseQuery(request.RequestUri!)["page_no"]!);
 			return SitesJson(1, firstId: pageNo, recordCount: int.MaxValue);
 		});
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var act = () => wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var act = () => wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*page limit*");
-		_ = handler.Requests.Should().HaveCount(SitesApiWrapper.MaxPages);
+		_ = handler.Requests.Should().HaveCount(PagingOptions.Default.MaxPages);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenHaloReportsNoTotal_PagesUntilAnEmptyPage()
+	public async Task GetAllAsync_WhenHaloReportsNoTotal_PagesUntilAnEmptyPage()
 	{
 		var handler = new CapturingHandler(request =>
 		{
 			var pageNo = int.Parse(CapturingHandler.ParseQuery(request.RequestUri!)["page_no"]!);
 			return SitesJson(pageNo switch { 1 => 100, 2 => 100, 3 => 37, _ => 0 }, firstId: ((pageNo - 1) * 100) + 1, recordCount: 0);
 		});
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = sites.Should().HaveCount(237);
 		_ = handler.Requests.Should().HaveCount(4);
 	}
 
 	[Fact]
-	public async Task GetAllPagedAsync_WhenHaloReportsNoTotalAndCapsPagesAt50_StillCollectsEverySite()
+	public async Task GetAllAsync_WhenHaloReportsNoTotalAndCapsPagesAt50_StillCollectsEverySite()
 	{
 		// The case a short-page stop gets wrong: every page is 50, which looks "short" against the 100 asked for.
 		var handler = new CapturingHandler(request =>
@@ -309,40 +298,38 @@ public class SitesApiWrapperTests
 			var skipped = (pageNo - 1) * 50;
 			return SitesJson(Math.Clamp(120 - skipped, 0, 50), firstId: skipped + 1, recordCount: 0);
 		});
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllPagedAsync(filter: null, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(filter: null, CancellationToken.None);
 
 		_ = sites.Should().HaveCount(120);
 	}
+
 
 	[Fact]
 	public async Task GetAllAsync_ForAClient_PagesAndFiltersByClientId()
 	{
 		var handler = new CapturingHandler(SimulatedHalo(totalSites: 105));
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
-		var sites = await wrapper.GetAllAsync(clientId: 5, CancellationToken.None);
+		var sites = await wrapper.GetAllAsync(new SiteFilter { ClientId = 5 }, CancellationToken.None);
 
 		_ = sites.Should().HaveCount(105);
-		_ = handler.Requests.Select(r => r.Query).Should().Equal(
-			"?pageinate=True&page_no=1&page_size=100&client_id=5&includeinactive=False",
-			"?pageinate=True&page_no=2&page_size=100&client_id=5&includeinactive=False",
-			"?pageinate=True&page_no=3&page_size=100&client_id=5&includeinactive=False");
+		_ = handler.Requests.Select(r => CapturingHandler.ParseQuery(r)["page_no"]).Should().Equal("1", "2", "3");
+		_ = handler.Requests.Should().OnlyContain(r => CapturingHandler.ParseQuery(r)["client_id"] == "5");
 	}
 
 	[Fact]
-	public async Task GetAllAsync_WithNoClient_PagesAndExcludesInactiveAsBefore()
+	public async Task GetAllAsync_WithNoFilter_SendsOnlyThePagingParameters()
 	{
 		var handler = new CapturingHandler(SimulatedHalo(totalSites: 3));
-		var wrapper = new SitesApiWrapper(CreateClient<ISitesApi>(handler));
+		var wrapper = new SitesApiWrapper(CreateClient<ISitesRefitApi>(handler), PagingOptions.Default);
 
 		var sites = await wrapper.GetAllAsync(CancellationToken.None);
 
 		_ = sites.Should().HaveCount(3);
-		_ = handler.Requests[0].Query.Should().Be("?pageinate=True&page_no=1&page_size=100&includeinactive=False");
+		_ = CapturingHandler.ParseQuery(handler.Requests[0]).AllKeys.Should().BeEquivalentTo("pageinate", "page_no", "page_size");
 	}
-
 	/// <summary>
 	/// A list that changes between requests, served the way Halo serves it: page N is the rows at offset
 	/// (N - 1) * page_size of the list as it is at that moment, with record_count its current length.

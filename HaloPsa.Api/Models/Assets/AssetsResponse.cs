@@ -5,8 +5,11 @@ namespace HaloPsa.Api.Models.Assets;
 /// <summary>
 /// Response wrapper for Assets API - matches Halo API format
 /// </summary>
-public record AssetsResponse
+public record AssetsResponse : IListResponse<Asset>
 {
+	/// <inheritdoc />
+	IReadOnlyList<Asset> IListResponse<Asset>.Items => Assets;
+
 	/// <summary>
 	/// The total record count
 	/// </summary>

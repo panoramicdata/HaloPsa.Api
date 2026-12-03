@@ -41,26 +41,26 @@ public class NewReadApisReadOnlyTests
 	}
 
 	[Fact]
-	public async Task ClientContracts_GetAllPaged_IsSentOnAReadOnlyConnection()
+	public async Task ClientContracts_GetAll_IsSentOnAReadOnlyConnection()
 	{
 		var (psa, handler) = CreateReadOnlyPsa(request => request.RequestUri!.Query.Contains("page_no=1", StringComparison.Ordinal)
 			? """{"contracts":[{"id":1}],"record_count":1}"""
 			: """{"contracts":[],"record_count":0}""");
 
-		var contracts = await psa.ClientContracts.GetAllPagedAsync(new ClientContractFilter { ClientId = 3 }, CancellationToken.None);
+		var contracts = await psa.ClientContracts.GetAllAsync(new ClientContractFilter { ClientId = 3 }, CancellationToken.None);
 
 		_ = contracts.Should().ContainSingle();
 		_ = handler.Methods.Should().OnlyContain(method => method == HttpMethod.Get);
 	}
 
 	[Fact]
-	public async Task Assets_GetAllPaged_IsSentOnAReadOnlyConnection()
+	public async Task Assets_GetAll_IsSentOnAReadOnlyConnection()
 	{
 		var (psa, handler) = CreateReadOnlyPsa(request => request.RequestUri!.Query.Contains("page_no=1", StringComparison.Ordinal)
 			? """{"assets":[{"id":1}],"record_count":1}"""
 			: """{"assets":[],"record_count":0}""");
 
-		var assets = await psa.Assets.GetAllPagedAsync(new AssetFilter { ContractId = 5 }, CancellationToken.None);
+		var assets = await psa.Assets.GetAllAsync(new AssetFilter { ContractId = 5 }, CancellationToken.None);
 
 		_ = assets.Should().ContainSingle();
 		_ = handler.Methods.Should().OnlyContain(method => method == HttpMethod.Get);

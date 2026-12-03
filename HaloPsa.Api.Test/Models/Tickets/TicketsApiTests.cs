@@ -8,22 +8,22 @@ namespace HaloPsa.Api.Test.Models.Tickets;
 public partial class TicketsApiTests(IntegrationTestFixture fixture) : TestBase(fixture)
 {
 	[Fact]
-	public async Task GetAllAsync_WithoutFilter_ReturnsTickets()
+	public async Task GetPageAsync_WithoutFilter_ReturnsTickets()
 		=> _ = (await QueryAsync(null)).RecordCount.Should().BeGreaterThanOrEqualTo(0);
 
 	[Fact]
-	public async Task GetAllAsync_WithCountFilter_ReturnsLimitedResults()
+	public async Task GetPageAsync_WithCountFilter_ReturnsLimitedResults()
 		=> _ = (await QueryAsync(new TicketFilter { Count = 5 })).Tickets.Count.Should().BeLessThanOrEqualTo(5);
 
 	[Fact]
-	public async Task GetAllAsync_WithClientFilter_ReturnsFilteredResults()
+	public async Task GetPageAsync_WithClientFilter_ReturnsFilteredResults()
 	{
 		// Arrange - Get clients first
 		var clients = await HaloClient.Psa.Clients.GetAllAsync(CancellationToken.None);
 		_ = clients.Should().NotBeEmpty("Need at least one client to test filtering");
 
 		// Get all tickets first to see if we have any
-		var allTickets = await HaloClient.Psa.Tickets.GetAllAsync(CancellationToken.None);
+		var allTickets = await HaloClient.Psa.Tickets.GetPageAsync(filter: null, CancellationToken.None);
 
 		// If no tickets exist, create a test ticket first
 		allTickets = await EnsureTestTicketsExistForClientFilterAsync(allTickets);
@@ -54,12 +54,12 @@ public partial class TicketsApiTests(IntegrationTestFixture fixture) : TestBase(
 		}
 	}
 	[Fact]
-	public async Task GetAllAsync_WithPagination_ReturnsPaginatedResults()
+	public async Task GetPageAsync_WithPagination_ReturnsPaginatedResults()
 	{
 		// Arrange - First ensure we have enough data for pagination
 		await EnsureTestTicketsExistAsync(10, CancellationToken.None);
 
-		var allTickets = await HaloClient.Psa.Tickets.GetAllAsync(CancellationToken.None);
+		var allTickets = await HaloClient.Psa.Tickets.GetPageAsync(filter: null, CancellationToken.None);
 
 		if (allTickets.RecordCount < 5)
 		{
@@ -76,7 +76,7 @@ public partial class TicketsApiTests(IntegrationTestFixture fixture) : TestBase(
 	}
 
 	[Fact]
-	public async Task GetAllAsync_WithSearchFilter_ReturnsMatchingResults()
+	public async Task GetPageAsync_WithSearchFilter_ReturnsMatchingResults()
 	{
 		// Arrange - Create a ticket with known content
 		var searchTerm = "SearchTest";

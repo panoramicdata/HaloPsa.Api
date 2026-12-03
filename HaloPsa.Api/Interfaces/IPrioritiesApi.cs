@@ -6,23 +6,40 @@ namespace HaloPsa.Api.Interfaces;
 /// <summary>
 /// Interface for Halo Priorities API operations
 /// </summary>
-public interface IPrioritiesApi
+public interface IPrioritiesApi : IListApi<Priority>
 {
 	/// <summary>
-	/// Gets all priorities from the Halo system
+	/// Gets the response as Halo returned it
 	/// </summary>
-	/// <param name="cancellationToken">Cancellation token</param>
-	/// <returns>Response containing the list of priorities</returns>
-	[Get("/api/Priority")]
-	Task<PrioritiesResponse> GetAllResponseAsync(CancellationToken cancellationToken);
+	Task<PrioritiesResponse> GetResponseAsync(CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Gets a specific priority by ID
+	/// Gets a priority by ID
+	/// </summary>
+	/// <param name="id">The priority record id (a GUID; see <see cref="Priority.Id"/>)</param>
+	/// <param name="cancellationToken">Cancellation token</param>
+	Task<Priority> GetByIdAsync(string id, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Gets a priority by ID, with its details when <paramref name="includeDetails"/> is true
 	/// </summary>
 	/// <param name="id">The priority record id (a GUID; see <see cref="Priority.Id"/>)</param>
 	/// <param name="includeDetails">Whether to include additional details</param>
 	/// <param name="cancellationToken">Cancellation token</param>
-	/// <returns>The priority with the specified ID</returns>
+	Task<Priority> GetByIdAsync(string id, bool includeDetails, CancellationToken cancellationToken);
+}
+
+/// <summary>Internal Refit interface for the Priorities API</summary>
+public interface IPrioritiesRefitApi
+{
+	/// <summary>Gets every priority</summary>
+	[Get("/api/Priority")]
+	Task<PrioritiesResponse> GetResponseAsync(CancellationToken cancellationToken);
+
+	/// <summary>Gets a priority by ID</summary>
+	/// <param name="id">the priority record id (a GUID; see <see cref="Priority.Id"/>)</param>
+	/// <param name="includeDetails">Whether to include additional details</param>
+	/// <param name="cancellationToken">Cancellation token</param>
 	[Get("/api/Priority/{id}")]
 	Task<Priority> GetByIdAsync(string id, [Query][AliasAs("includedetails")] bool includeDetails, CancellationToken cancellationToken);
 }

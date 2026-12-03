@@ -6,23 +6,40 @@ namespace HaloPsa.Api.Interfaces;
 /// <summary>
 /// Interface for Halo Teams API operations
 /// </summary>
-public interface ITeamsApi
+public interface ITeamsApi : IListApi<Team>
 {
 	/// <summary>
-	/// Gets all teams from the Halo system
+	/// Gets the response as Halo returned it
 	/// </summary>
-	/// <param name="cancellationToken">Cancellation token</param>
-	/// <returns>Response containing the list of teams</returns>
-	[Get("/api/Team")]
-	Task<TeamsResponse> GetAllResponseAsync(CancellationToken cancellationToken);
+	Task<TeamsResponse> GetResponseAsync(CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Gets a specific team by ID
+	/// Gets a team by ID
 	/// </summary>
-	/// <param name="id">The team ID</param>
+	/// <param name="id">The team id</param>
+	/// <param name="cancellationToken">Cancellation token</param>
+	Task<Team> GetByIdAsync(int id, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Gets a team by ID, with its details when <paramref name="includeDetails"/> is true
+	/// </summary>
+	/// <param name="id">The team id</param>
 	/// <param name="includeDetails">Whether to include additional details</param>
 	/// <param name="cancellationToken">Cancellation token</param>
-	/// <returns>The team with the specified ID</returns>
+	Task<Team> GetByIdAsync(int id, bool includeDetails, CancellationToken cancellationToken);
+}
+
+/// <summary>Internal Refit interface for the Teams API</summary>
+public interface ITeamsRefitApi
+{
+	/// <summary>Gets every team</summary>
+	[Get("/api/Team")]
+	Task<TeamsResponse> GetResponseAsync(CancellationToken cancellationToken);
+
+	/// <summary>Gets a team by ID</summary>
+	/// <param name="id">the team ID</param>
+	/// <param name="includeDetails">Whether to include additional details</param>
+	/// <param name="cancellationToken">Cancellation token</param>
 	[Get("/api/Team/{id}")]
 	Task<Team> GetByIdAsync(int id, [Query][AliasAs("includedetails")] bool includeDetails, CancellationToken cancellationToken);
 }
