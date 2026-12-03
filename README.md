@@ -12,6 +12,10 @@ A comprehensive, modern .NET library for interacting with the [Halo PSA](https:/
 
 Supports .NET 11.0.
 
+> **Breaking change in 2.196:** on every list API, `GetAllAsync` now returns every matching item, paging to the end.
+> `GetAllPagedAsync` is gone, `GetResponseAsync` on the paged APIs is now `GetPageAsync`, and `Tickets.GetAllAsync`
+> returns a list rather than a `TicketsResponse`. See [the migration guide](docs/breaking-changes-2.196-list-reads.md).
+
 ## 📚 Official Documentation
 
 - **API Documentation**: [https://halo.haloservicedesk.com/apidoc/info](https://halo.haloservicedesk.com/apidoc/info)
@@ -87,19 +91,22 @@ var client = new HaloClient(options);
 using var cts = new CancellationTokenSource();
 var cancellationToken = cts.Token;
 
-// Get all open tickets
+// Get up to 50 open tickets in one request
 var filter = new TicketFilter
 {
-    Status = TicketStatus.Open,
+    OpenOnly = true,
     Count = 50
 };
 
-var tickets = await client.Psa.Tickets.GetAllAsync(filter, cancellationToken);
+var page = await client.Psa.Tickets.GetPageAsync(filter, cancellationToken);
 
-foreach (var ticket in tickets.Tickets)
+foreach (var ticket in page.Tickets)
 {
     Console.WriteLine($"Ticket #{ticket.Id}: {ticket.Summary}");
 }
+
+// Or get every open ticket, paging to the end
+var openTickets = await client.Psa.Tickets.GetAllAsync(new TicketFilter { OpenOnly = true }, cancellationToken);
 
 // Get a specific ticket with details
 var ticket = await client.Psa.Tickets.GetByIdAsync(12345, includeDetails: true, cancellationToken);
@@ -124,7 +131,7 @@ Console.WriteLine($"Created ticket #{createdTicket.TicketId}");
 #### Working with Users
 
 ```csharp
-// Search for users (one page; set Paginate and PageNo to read further pages)
+// Get every matching user, paging to the end
 var userFilter = new UserFilter
 {
     Search = "john.doe",
@@ -133,8 +140,8 @@ var userFilter = new UserFilter
 
 var users = await client.Psa.Users.GetAllAsync(userFilter, cancellationToken);
 
-// Or get every matching user, paging to the end
-var allUsers = await client.Psa.Users.GetAllPagedAsync(userFilter, cancellationToken);
+// Or one page, with the filter sent exactly as given
+var firstPage = await client.Psa.Users.GetPageAsync(userFilter with { Paginate = true, PageNo = 1, PageSize = 25 }, cancellationToken);
 
 // Get user details
 var user = await client.Psa.Users.GetByIdAsync(123, cancellationToken);
@@ -151,7 +158,7 @@ var clientFilter = new ClientFilter
     PageSize = 100
 };
 
-var clients = await client.Psa.Clients.GetAllPagedAsync(clientFilter, cancellationToken);
+var clients = await client.Psa.Clients.GetAllAsync(clientFilter, cancellationToken);
 
 // Get client with additional details
 var clientDetails = await client.Psa.Clients.GetByIdAsync(123, includeDetails: true, cancellationToken);
@@ -271,30 +278,24 @@ If you're experiencing authentication issues:
 
 ### 5. Pagination and Large Result Sets
 
+Every list API's `GetAllAsync` pages for you. On the paged APIs (Clients, Users, Sites, Assets, ClientContracts,
+Tickets and Projects) it reads to Halo's empty page, checks the result against the total Halo reports, and throws
+`InvalidOperationException` rather than return a list it knows is incomplete. `GetPageAsync` sends one request with
+the filter as given.
+
 ```csharp
-// Handle pagination automatically
-var allTickets = new List<Ticket>();
-var pageSize = 100;
-var pageNumber = 1;
-
-do
-{
-    var filter = new TicketFilter
-    {
-        PageSize = pageSize,
-        PageNumber = pageNumber,
-        IncludeActive = true
-    };
-    
-    var response = await client.Psa.Tickets.GetAllAsync(filter, cancellationToken);
-    allTickets.AddRange(response.Tickets);
-    
-    pageNumber++;
-    
-    // Continue while we got a full page
-} while (response.Tickets.Count == pageSize);
-
+// Every open ticket, however many pages that takes
+var allTickets = await client.Psa.Tickets.GetAllAsync(new TicketFilter { OpenOnly = true }, cancellationToken);
 Console.WriteLine($"Retrieved {allTickets.Count} total tickets");
+
+// The page size and limits are set once on the client options
+var options = new HaloClientOptions
+{
+    Account = "your-account",
+    ClientId = "your-client-id",
+    ClientSecret = "your-client-secret",
+    Paging = new PagingOptions { DefaultPageSize = 50, MaxPages = 1000, MaxAttempts = 3 }
+};
 ```
 
 ### 6. Error Handling
