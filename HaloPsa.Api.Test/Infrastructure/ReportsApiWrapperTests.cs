@@ -23,6 +23,12 @@ public class ReportsApiWrapperTests
 	private static ReportsApiWrapper CreateWrapper(CapturingHandler handler)
 		=> new(RestService.For<IReportsRefitApi>(handler.CreateClient()));
 
+	private static ReportsApiWrapper CreateWrapper(CapturingHandler handler, int rowCap)
+		=> new(RestService.For<IReportsRefitApi>(handler.CreateClient()), rowCap);
+
+	private static string ReportWithRows(int rowCount)
+		=> """{"id":42,"report":{"loaded":true,"rows":[""" + string.Join(",", Enumerable.Repeat("""{"A":1}""", rowCount)) + "]}}";
+
 	[Fact]
 	public async Task GetReportRowsAsync_WithoutOptions_AsksHaloToRunTheReportAndNothingElse()
 	{
@@ -128,6 +134,124 @@ public class ReportsApiWrapperTests
 		var act = () => CreateWrapper(handler).GetReportRowsAsync(42, CancellationToken.None);
 
 		_ = await act.Should().ThrowAsync<HaloReportLoadException>().WithMessage("*report 42*");
+	}
+
+	[Fact]
+	public async Task GetReportRowsAsync_BelowTheRowCap_ReturnsEveryRow()
+	{
+		var handler = CapturingHandler.Returning(ReportWithRows(2));
+
+		var rows = await CreateWrapper(handler, rowCap: 3).GetReportRowsAsync(42, CancellationToken.None);
+
+		_ = rows.Should().HaveCount(2);
+	}
+
+	[Fact]
+	public async Task GetReportRowsAsync_AtTheRowCap_ThrowsWithTheReportIdAndCounts()
+	{
+		var handler = CapturingHandler.Returning(ReportWithRows(3));
+
+		var act = () => CreateWrapper(handler, rowCap: 3).GetReportRowsAsync(42, CancellationToken.None);
+
+		var exception = (await act.Should().ThrowAsync<HaloReportTruncatedException>()).Which;
+		_ = exception.ReportId.Should().Be(42);
+		_ = exception.RowCount.Should().Be(3);
+		_ = exception.RowCap.Should().Be(3);
+		_ = exception.Message.Should().Contain("Report 42").And.Contain("3 rows").And.Contain("row cap of 3");
+	}
+
+	[Fact]
+	public async Task GetReportRowsAsync_AboveTheRowCap_Throws()
+	{
+		var handler = CapturingHandler.Returning(ReportWithRows(4));
+
+		var act = () => CreateWrapper(handler, rowCap: 3).GetReportRowsAsync(42, CancellationToken.None);
+
+		_ = (await act.Should().ThrowAsync<HaloReportTruncatedException>()).Which.RowCount.Should().Be(4);
+	}
+
+	[Fact]
+	public async Task GetReportAsync_AtTheRowCap_Throws()
+	{
+		var handler = CapturingHandler.Returning(ReportWithRows(3));
+
+		var act = () => CreateWrapper(handler, rowCap: 3).GetReportAsync(42, CancellationToken.None);
+
+		_ = await act.Should().ThrowAsync<HaloReportTruncatedException>();
+	}
+
+	[Fact]
+	public async Task GetReportRowsAsync_AtTheRowCapWithAHaloWarning_IncludesTheWarning()
+	{
+		var handler = CapturingHandler.Returning("""{"id":42,"_warning":"Row limit reached","report":{"loaded":true,"rows":[{"A":1}]}}""");
+
+		var act = () => CreateWrapper(handler, rowCap: 1).GetReportRowsAsync(42, CancellationToken.None);
+
+		_ = await act.Should().ThrowAsync<HaloReportTruncatedException>().WithMessage("*Row limit reached*");
+	}
+
+	[Fact]
+	public async Task GetReportRowsAsync_WithTheDefaultCap_Returns49999Rows()
+	{
+		var handler = CapturingHandler.Returning(ReportWithRows(ReportsApiWrapper.DefaultRowCap - 1));
+
+		var rows = await CreateWrapper(handler).GetReportRowsAsync(42, CancellationToken.None);
+
+		_ = rows.Should().HaveCount(ReportsApiWrapper.DefaultRowCap - 1);
+	}
+
+	[Fact]
+	public async Task GetReportRowsAsync_WithTheDefaultCap_At50000Rows_Throws()
+	{
+		var handler = CapturingHandler.Returning(ReportWithRows(ReportsApiWrapper.DefaultRowCap));
+
+		var act = () => CreateWrapper(handler).GetReportRowsAsync(42, CancellationToken.None);
+
+		var exception = (await act.Should().ThrowAsync<HaloReportTruncatedException>()).Which;
+		_ = exception.RowCount.Should().Be(50_000);
+		_ = exception.RowCap.Should().Be(50_000);
+	}
+
+	[Fact]
+	public async Task GetReportRowsAsync_WhenRowsIsNull_ReturnsAnEmptyList()
+	{
+		var handler = CapturingHandler.Returning("""{"id":42,"report":{"loaded":true,"rows":null}}""");
+
+		var rows = await CreateWrapper(handler, rowCap: 1).GetReportRowsAsync(42, CancellationToken.None);
+
+		_ = rows.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(-1)]
+	public void Constructor_WithARowCapThatIsNotPositive_Throws(int rowCap)
+	{
+		var act = () => new ReportsApiWrapper(RestService.For<IReportsRefitApi>(CapturingHandler.Returning("{}").CreateClient()), rowCap);
+
+		_ = act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("rowCap");
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(-1)]
+	public void HaloClientOptions_WithAReportRowCapThatIsNotPositive_Throws(int rowCap)
+	{
+		var act = () => new HaloClientOptions { Account = "a", ClientId = "b", ClientSecret = "c", ReportRowCap = rowCap };
+
+		_ = act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName(nameof(HaloClientOptions.ReportRowCap));
+	}
+
+	[Fact]
+	public void HaloClientOptions_ReportRowCap_DefaultsTo50000()
+		=> new HaloClientOptions { Account = "a", ClientId = "b", ClientSecret = "c" }.ReportRowCap.Should().Be(50_000);
+
+	[Fact]
+	public void PsaApi_PassesTheConfiguredRowCapToReports()
+	{
+		var psa = new PsaApi(CapturingHandler.Returning("{}").CreateClient(), readOnly: true, pagingOptions: null, reportRowCap: 123);
+
+		_ = psa.Reports.RowCap.Should().Be(123);
 	}
 
 	[Fact]

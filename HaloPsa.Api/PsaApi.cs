@@ -8,7 +8,7 @@ namespace HaloPsa.Api;
 /// <summary>
 /// Implementation of PSA API module
 /// </summary>
-internal sealed class PsaApi(HttpClient _httpClient, bool? readOnly = null, PagingOptions? pagingOptions = null) : IPsaApi
+internal sealed class PsaApi(HttpClient _httpClient, bool? readOnly = null, PagingOptions? pagingOptions = null, int? reportRowCap = null) : IPsaApi
 {
 	private static readonly RefitSettings _refitSettings = CreateRefitSettings();
 
@@ -24,7 +24,7 @@ internal sealed class PsaApi(HttpClient _httpClient, bool? readOnly = null, Pagi
 	public CategoriesApiWrapper Categories { get; } = new Lazy<CategoriesApiWrapper>(() => new CategoriesApiWrapper(RestService.For<ICategoriesRefitApi>(_httpClient, _refitSettings))).Value;
 	public ActionsApiWrapper Actions { get; } = new ActionsApiWrapper(RestService.For<IActionsRefitApi>(_httpClient, _refitSettings));
 	public SitesApiWrapper Sites { get; } = new Lazy<SitesApiWrapper>(() => new SitesApiWrapper(RestService.For<ISitesRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default)).Value;
-	public ReportsApiWrapper Reports { get; } = new Lazy<ReportsApiWrapper>(() => new ReportsApiWrapper(RestService.For<IReportsRefitApi>(_httpClient, _refitSettings))).Value;
+	public ReportsApiWrapper Reports { get; } = new Lazy<ReportsApiWrapper>(() => new ReportsApiWrapper(RestService.For<IReportsRefitApi>(_httpClient, _refitSettings), reportRowCap ?? ReportsApiWrapper.DefaultRowCap)).Value;
 	public ClientContractsApiWrapper ClientContracts { get; } = new Lazy<ClientContractsApiWrapper>(() => new ClientContractsApiWrapper(RestService.For<IClientContractsRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default)).Value;
 	public CustomTablesApiWrapper CustomTables { get; } = new Lazy<CustomTablesApiWrapper>(() => new CustomTablesApiWrapper(RestService.For<ICustomTablesRefitApi>(_httpClient, _refitSettings))).Value;
 

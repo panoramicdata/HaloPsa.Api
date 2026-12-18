@@ -7,6 +7,11 @@ namespace HaloPsa.Api.Interfaces;
 /// <summary>
 /// Interface for reporting operations: running saved Halo reports. Read-only.
 /// </summary>
+/// <remarks>
+/// A report run is not paged: Halo documents no paging parameters on <c>GET /api/Report/{id}</c>. A run that returns
+/// as many rows as the row cap throws <see cref="Exceptions.HaloReportTruncatedException"/> rather than return a
+/// result that may be missing rows.
+/// </remarks>
 public interface IReportsApi
 {
 	/// <summary>

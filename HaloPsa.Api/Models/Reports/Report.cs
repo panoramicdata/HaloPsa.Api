@@ -33,6 +33,12 @@ public record Report
 	public ReportContent? Content { get; init; }
 
 	/// <summary>
+	/// Halo's warning about the run, when it gives one (<c>_warning</c>)
+	/// </summary>
+	[JsonPropertyName("_warning")]
+	public string? Warning { get; init; }
+
+	/// <summary>
 	/// Every field Halo returned that this record does not model
 	/// </summary>
 	[JsonExtensionData]
