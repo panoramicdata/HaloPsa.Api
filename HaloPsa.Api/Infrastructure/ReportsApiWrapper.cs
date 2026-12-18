@@ -122,7 +122,7 @@ public class ReportsApiWrapper(IReportsRefitApi reportsRefitApi, int rowCap) : I
 
 		var warning = string.IsNullOrWhiteSpace(report.Warning) ? string.Empty : $" Halo's warning: {report.Warning}";
 		throw new HaloReportTruncatedException(
-			$"Report {reportId} returned {rowCount} rows, reaching the row cap of {RowCap}, so rows may be missing. Halo does not page "
+			$"Report {reportId} returned {rowCount} rows, reaching the row cap of {RowCap}, so rows may be missing. Halo documents no paging for "
 			+ $"report runs: narrow the report, for example by client or reporting period, and run it again.{warning}",
 			reportId,
 			rowCount,

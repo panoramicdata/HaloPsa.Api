@@ -4,9 +4,9 @@ namespace HaloPsa.Api.Exceptions;
 /// Exception thrown when a report run returns as many rows as Halo's row cap, so the result may be missing rows
 /// </summary>
 /// <remarks>
-/// Halo does not page a report run and does not say how many rows a run would have returned, so a result that reaches
-/// the cap cannot be told apart from one that was cut short. Narrow the report (by client or reporting period, where
-/// the report is built to use them) and run it again.
+/// Halo's API documents no paging for a report run and does not say how many rows a run would have returned, so a
+/// result that reaches the cap cannot be told apart from one that was cut short. Narrow the report (by client or
+/// reporting period, where the report is built to use them) and run it again.
 /// </remarks>
 public sealed class HaloReportTruncatedException : HaloApiException
 {

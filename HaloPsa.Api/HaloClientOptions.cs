@@ -141,7 +141,7 @@ public class HaloClientOptions
 	/// <see cref="Infrastructure.ReportsApiWrapper.DefaultRowCap"/> (50,000)
 	/// </summary>
 	/// <remarks>
-	/// Halo does not page report runs or report a total, so a run returning this many rows or more throws
+	/// Halo's API documents no paging for report runs and reports no total, so a run returning this many rows or more throws
 	/// <see cref="Exceptions.HaloReportTruncatedException"/> rather than return a result that may be missing rows.
 	/// </remarks>
 	public int ReportRowCap
