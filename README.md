@@ -298,6 +298,23 @@ var options = new HaloClientOptions
 };
 ```
 
+#### Report runs are not paged
+
+`Psa.Reports.GetReportAsync` and `GetReportRowsAsync` run a saved report with one `GET /api/Report/{id}?loadreport=true`.
+Halo's API documents no paging parameters for a report run and returns no total row count, so the package cannot
+fetch the rest of a large result. Halo cuts a run off at a row cap: 50,000 rows has been seen, though Halo does not
+document it. A run that returns that many rows or more throws `HaloReportTruncatedException` (with `ReportId`,
+`RowCount` and `RowCap`) rather than return a result that may be missing rows. Narrow the report and run it again.
+If your Halo instance caps at a different number, set `HaloClientOptions.ReportRowCap`.
+
+#### Report filters have no effect
+
+`ReportRunOptions.ClientId`, `ReportingPeriodStartDate` and `ReportingPeriodEndDate` are sent as `client_id`,
+`reportingperiodstartdate` and `reportingperiodenddate`, but Halo applies them only if the report is built to use
+them (its SQL or query uses the client and reporting period). For any other report Halo ignores them without an error
+and returns the report's full result. If a filtered run returns rows for other clients or dates, change the report
+in Halo, not the call.
+
 ### 6. Error Handling
 
 ```csharp

@@ -10,16 +10,45 @@ namespace HaloPsa.Api.Infrastructure;
 /// Wrapper for the Reports API, which runs saved Halo reports and returns their rows. Read-only.
 /// </summary>
 /// <remarks>
-/// Only saved reports are run, by ID. Running ad hoc SQL (<c>POST /api/Report</c> with <c>sql</c>) is deliberately
-/// not offered: it is a write to Halo, and it lets a caller run any query the connection's permissions allow.
+/// <para>Only saved reports are run, by ID. Running ad hoc SQL (<c>POST /api/Report</c> with <c>sql</c>) is deliberately
+/// not offered: it is a write to Halo, and it lets a caller run any query the connection's permissions allow.</para>
+/// <para>A report run is not paged. Halo's API documents no paging parameters on <c>GET /api/Report/{id}</c> and
+/// returns no total row count, so a run that reaches the row cap throws <see cref="HaloReportTruncatedException"/>
+/// rather than return a result that may be missing rows.</para>
 /// </remarks>
 /// <param name="reportsRefitApi">The underlying Refit client</param>
-public class ReportsApiWrapper(IReportsRefitApi reportsRefitApi) : IReportsApi
+/// <param name="rowCap">The row count at which a run is treated as cut short; see <see cref="DefaultRowCap"/></param>
+public class ReportsApiWrapper(IReportsRefitApi reportsRefitApi, int rowCap) : IReportsApi
 {
+	/// <summary>
+	/// The default row cap: 50,000 rows
+	/// </summary>
+	/// <remarks>
+	/// Observed, not documented: a Halo report run came back with exactly 50,000 rows, which looks like Halo's cap.
+	/// Halo does not publish the cap, and it may differ between Halo instances or versions; set
+	/// <see cref="HaloClientOptions.ReportRowCap"/> if yours differs.
+	/// </remarks>
+	public static int DefaultRowCap { get; } = 50_000;
+
+	/// <summary>
+	/// Initializes a new instance with the <see cref="DefaultRowCap"/>
+	/// </summary>
+	/// <param name="reportsRefitApi">The underlying Refit client</param>
+	public ReportsApiWrapper(IReportsRefitApi reportsRefitApi) : this(reportsRefitApi, DefaultRowCap)
+	{
+	}
+
 	/// <summary>
 	/// The format reporting period dates are sent in
 	/// </summary>
 	public static string DateFormat { get; } = "yyyy-MM-ddTHH:mm:ss";
+
+	/// <summary>
+	/// The row count at which a run is treated as cut short and throws <see cref="HaloReportTruncatedException"/>
+	/// </summary>
+	public int RowCap { get; } = rowCap > 0
+		? rowCap
+		: throw new ArgumentOutOfRangeException(nameof(rowCap), rowCap, $"{nameof(rowCap)} must be greater than zero.");
 
 	/// <inheritdoc />
 	public Task<Report> GetReportAsync(int reportId, CancellationToken cancellationToken)
@@ -38,6 +67,8 @@ public class ReportsApiWrapper(IReportsRefitApi reportsRefitApi) : IReportsApi
 	/// <returns>The report, with its rows in <see cref="Report.Content"/></returns>
 	/// <exception cref="HaloReportLoadException">Halo returned no result, did not load the report, or gave a
 	/// <c>load_error</c></exception>
+	/// <exception cref="HaloReportTruncatedException">The run returned <see cref="RowCap"/> rows or more, so it may be
+	/// missing rows</exception>
 	public async Task<Report> GetReportAsync(int reportId, ReportRunOptions? options, CancellationToken cancellationToken)
 	{
 		var report = await reportsRefitApi.GetByIdAsync(
@@ -49,6 +80,7 @@ public class ReportsApiWrapper(IReportsRefitApi reportsRefitApi) : IReportsApi
 			cancellationToken).ConfigureAwait(false);
 
 		EnsureLoaded(reportId, report);
+		EnsureBelowRowCap(reportId, report);
 		return report;
 	}
 
@@ -69,6 +101,8 @@ public class ReportsApiWrapper(IReportsRefitApi reportsRefitApi) : IReportsApi
 	/// <returns>The report's rows</returns>
 	/// <exception cref="HaloReportLoadException">Halo returned no result, did not load the report, or gave a
 	/// <c>load_error</c></exception>
+	/// <exception cref="HaloReportTruncatedException">The run returned <see cref="RowCap"/> rows or more, so it may be
+	/// missing rows</exception>
 	public async Task<IReadOnlyList<JsonObject>> GetReportRowsAsync(int reportId, ReportRunOptions? options, CancellationToken cancellationToken)
 	{
 		var report = await GetReportAsync(reportId, options, cancellationToken).ConfigureAwait(false);
@@ -77,6 +111,23 @@ public class ReportsApiWrapper(IReportsRefitApi reportsRefitApi) : IReportsApi
 
 	private static string? FormatDate(DateTime? date)
 		=> date?.ToString(DateFormat, CultureInfo.InvariantCulture);
+
+	private void EnsureBelowRowCap(int reportId, Report report)
+	{
+		var rowCount = report.Content?.Rows?.Count ?? 0;
+		if (rowCount < RowCap)
+		{
+			return;
+		}
+
+		var warning = string.IsNullOrWhiteSpace(report.Warning) ? string.Empty : $" Halo's warning: {report.Warning}";
+		throw new HaloReportTruncatedException(
+			$"Report {reportId} returned {rowCount} rows, reaching the row cap of {RowCap}, so rows may be missing. Halo documents no paging for "
+			+ $"report runs: narrow the report, for example by client or reporting period, and run it again.{warning}",
+			reportId,
+			rowCount,
+			RowCap);
+	}
 
 	private static void EnsureLoaded(int reportId, Report report)
 	{

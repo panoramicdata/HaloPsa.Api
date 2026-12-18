@@ -137,6 +137,22 @@ public class HaloClientOptions
 	public PagingOptions Paging { get; init; } = PagingOptions.Default;
 
 	/// <summary>
+	/// Gets the row count at which a report run is treated as cut short. Default is
+	/// <see cref="Infrastructure.ReportsApiWrapper.DefaultRowCap"/> (50,000)
+	/// </summary>
+	/// <remarks>
+	/// Halo's API documents no paging for report runs and reports no total, so a run returning this many rows or more throws
+	/// <see cref="Exceptions.HaloReportTruncatedException"/> rather than return a result that may be missing rows.
+	/// </remarks>
+	public int ReportRowCap
+	{
+		get;
+		init => field = value > 0
+			? value
+			: throw new ArgumentOutOfRangeException(nameof(ReportRowCap), value, $"{nameof(ReportRowCap)} must be greater than zero.");
+	} = Infrastructure.ReportsApiWrapper.DefaultRowCap;
+
+	/// <summary>
 	/// Gets or sets the rate limiter that paces every attempt sent to Halo, including retries, the re-send after a 401 and the token request.
 	/// </summary>
 	/// <remarks>
