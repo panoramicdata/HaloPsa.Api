@@ -1,3 +1,4 @@
+using HaloPsa.Api.Converters;
 using HaloPsa.Api.Models.Addresses;
 using HaloPsa.Api.Models.CustomFields;
 using System.Text.Json;
@@ -62,6 +63,7 @@ public record Client
 	/// Halo marks the main site on the client, not on the site: a site is the main site when its id equals this.
 	/// </remarks>
 	[JsonPropertyName("main_site_id")]
+	[JsonConverter(typeof(FlexibleNullableInt32Converter))]
 	public int? MainSiteId { get; init; }
 
 	/// <summary>
@@ -96,6 +98,7 @@ public record Client
 	/// Read the agent with <c>Psa.Agents.GetByIdAsync</c>. Halo uses a value below 1 for none.
 	/// </remarks>
 	[JsonPropertyName("accountmanagertech")]
+	[JsonConverter(typeof(FlexibleNullableInt32Converter))]
 	public int? AccountManagerAgentId { get; init; }
 
 	/// <summary>

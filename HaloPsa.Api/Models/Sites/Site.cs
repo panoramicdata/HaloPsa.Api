@@ -79,49 +79,49 @@ public record Site
 	/// <summary>
 	/// The full address of the site
 	/// </summary>
-	/// <remarks>Not a field of Halo's Site record in its API specification, so Halo may never fill it; read <see cref="DeliveryAddress"/> instead.</remarks>
+	/// <remarks>Not a field of Halo's Site record in its API specification, and not confirmed against a live Halo. The specification's address fields are <see cref="DeliveryAddress"/> and <see cref="DeliveryAddressLine1"/> to <see cref="DeliveryAddressLine5"/>.</remarks>
 	[JsonPropertyName("address")]
 	public string? Address { get; init; }
 
 	/// <summary>
 	/// The first line of the address
 	/// </summary>
-	/// <remarks>Not a field of Halo's Site record in its API specification, so Halo may never fill it; read <see cref="DeliveryAddress"/> instead.</remarks>
+	/// <remarks>Not a field of Halo's Site record in its API specification, and not confirmed against a live Halo. The specification's address fields are <see cref="DeliveryAddress"/> and <see cref="DeliveryAddressLine1"/> to <see cref="DeliveryAddressLine5"/>.</remarks>
 	[JsonPropertyName("addressline1")]
 	public string? AddressLine1 { get; init; }
 
 	/// <summary>
 	/// The second line of the address
 	/// </summary>
-	/// <remarks>Not a field of Halo's Site record in its API specification, so Halo may never fill it; read <see cref="DeliveryAddress"/> instead.</remarks>
+	/// <remarks>Not a field of Halo's Site record in its API specification, and not confirmed against a live Halo. The specification's address fields are <see cref="DeliveryAddress"/> and <see cref="DeliveryAddressLine1"/> to <see cref="DeliveryAddressLine5"/>.</remarks>
 	[JsonPropertyName("addressline2")]
 	public string? AddressLine2 { get; init; }
 
 	/// <summary>
 	/// The city of the site
 	/// </summary>
-	/// <remarks>Not a field of Halo's Site record in its API specification, so Halo may never fill it; read <see cref="DeliveryAddress"/> instead.</remarks>
+	/// <remarks>Not a field of Halo's Site record in its API specification, and not confirmed against a live Halo. The specification's address fields are <see cref="DeliveryAddress"/> and <see cref="DeliveryAddressLine1"/> to <see cref="DeliveryAddressLine5"/>.</remarks>
 	[JsonPropertyName("city")]
 	public string? City { get; init; }
 
 	/// <summary>
 	/// The state or county of the site
 	/// </summary>
-	/// <remarks>Not a field of Halo's Site record in its API specification, so Halo may never fill it; read <see cref="DeliveryAddress"/> instead.</remarks>
+	/// <remarks>Not a field of Halo's Site record in its API specification, and not confirmed against a live Halo. The specification's address fields are <see cref="DeliveryAddress"/> and <see cref="DeliveryAddressLine1"/> to <see cref="DeliveryAddressLine5"/>.</remarks>
 	[JsonPropertyName("county")]
 	public string? County { get; init; }
 
 	/// <summary>
 	/// The postal code of the site
 	/// </summary>
-	/// <remarks>Not a field of Halo's Site record in its API specification, so Halo may never fill it; read <see cref="DeliveryAddress"/> instead.</remarks>
+	/// <remarks>Not a field of Halo's Site record in its API specification, and not confirmed against a live Halo. The specification's address fields are <see cref="DeliveryAddress"/> and <see cref="DeliveryAddressLine1"/> to <see cref="DeliveryAddressLine5"/>.</remarks>
 	[JsonPropertyName("postcode")]
 	public string? PostCode { get; init; }
 
 	/// <summary>
 	/// The country of the site
 	/// </summary>
-	/// <remarks>Not a field of Halo's Site record in its API specification, so Halo may never fill it; read <see cref="DeliveryAddress"/> instead.</remarks>
+	/// <remarks>Not a field of Halo's Site record in its API specification, and not confirmed against a live Halo. The specification's address fields are <see cref="DeliveryAddress"/> and <see cref="DeliveryAddressLine1"/> to <see cref="DeliveryAddressLine5"/>.</remarks>
 	[JsonPropertyName("country")]
 	public string? Country { get; init; }
 
@@ -134,7 +134,7 @@ public record Site
 	/// <summary>
 	/// Whether this is the main site for the client
 	/// </summary>
-	/// <remarks>Not a field of Halo's Site record in its API specification, so Halo may never set it; compare <see cref="Id"/> with <see cref="Clients.Client.MainSiteId"/> instead.</remarks>
+	/// <remarks>Not a field of Halo's Site record in its API specification, and not confirmed against a live Halo. The specification marks the main site with <see cref="Clients.Client.MainSiteId"/>.</remarks>
 	[JsonPropertyName("ismainsite")]
 	public bool IsMainSite { get; init; }
 
@@ -206,6 +206,7 @@ public record Site
 	/// The ID of the site's main contact
 	/// </summary>
 	[JsonPropertyName("maincontact_id")]
+	[JsonConverter(typeof(FlexibleNullableInt32Converter))]
 	public int? MainContactId { get; init; }
 
 	/// <summary>

@@ -7,8 +7,9 @@ namespace HaloPsa.Api.Models.Lookups;
 /// One value of a Halo lookup (a "lookup code"), as returned by <c>GET /api/Lookup?lookupid=</c>
 /// </summary>
 /// <remarks>
-/// <para>Halo returns no separate code field: <see cref="Id"/> is the value's code within its lookup, and is not unique
-/// across lookups. It can be 0 or negative.</para>
+/// <para>Halo returns no separate code field. Halo calls these rows lookup codes, so <see cref="Id"/> is taken as the
+/// value's code. It identifies the value within its lookup only, so it is not unique across lookups, and it can be 0 or
+/// negative.</para>
 /// <para>The extra columns a lookup carries (<c>value2</c> to <c>value10</c>, their <c>_bool</c> forms, <c>custom1</c>
 /// and <c>custom2</c>) mean something different in each lookup, so they are kept in <see cref="AdditionalProperties"/>.</para>
 /// </remarks>

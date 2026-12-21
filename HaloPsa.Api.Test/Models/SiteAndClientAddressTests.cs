@@ -78,6 +78,29 @@ public class SiteAndClientAddressTests
 	}
 
 	[Fact]
+	public void SiteAndClient_ReadIdsHaloSendsAsDecimalsOrStrings()
+	{
+		var site = JsonSerializer.Deserialize<Site>("""{"id":31,"maincontact_id":5.0,"delivery_address":{"id":"9","site_id":31.0}}""")!;
+		var client = JsonSerializer.Deserialize<Client>("""{"id":21,"main_site_id":31.0,"accountmanagertech":"12"}""")!;
+
+		_ = site.MainContactId.Should().Be(5);
+		_ = site.DeliveryAddress!.Id.Should().Be(9);
+		_ = site.DeliveryAddress.SiteId.Should().Be(31);
+		_ = client.MainSiteId.Should().Be(31);
+		_ = client.AccountManagerAgentId.Should().Be(12);
+	}
+
+	[Fact]
+	public void SiteAndClient_LeaveNullIdsNull_AndWriteThemBack()
+	{
+		var client = JsonSerializer.Deserialize<Client>("""{"id":21,"main_site_id":null}""")!;
+
+		_ = client.MainSiteId.Should().BeNull();
+		_ = client.AccountManagerAgentId.Should().BeNull();
+		_ = JsonSerializer.Serialize(client with { AccountManagerAgentId = 12 }).Should().Contain("\"main_site_id\":null").And.Contain("\"accountmanagertech\":12");
+	}
+
+	[Fact]
 	public void Client_FromAListRead_HasIdsButNoAddresses()
 	{
 		var client = JsonSerializer.Deserialize<Client>("""{"id":21,"name":"Contoso","main_site_id":31,"accountmanagertech":-1}""")!;

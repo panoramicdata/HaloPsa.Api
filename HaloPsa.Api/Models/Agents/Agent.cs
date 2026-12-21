@@ -46,7 +46,7 @@ public record Agent
 	/// The agent's email address
 	/// </summary>
 	/// <remarks>
-	/// Halo leaves the field out for an agent with no email address.
+	/// Halo may leave the field out; it was absent from the agent read when this was checked.
 	/// </remarks>
 	[JsonPropertyName("email")]
 	public string? EmailAddress { get; init; }

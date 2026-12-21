@@ -1,3 +1,4 @@
+using HaloPsa.Api.Converters;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -16,6 +17,7 @@ public record PostalAddress
 	/// The address's ID
 	/// </summary>
 	[JsonPropertyName("id")]
+	[JsonConverter(typeof(FlexibleNullableInt32Converter))]
 	public int? Id { get; init; }
 
 	/// <summary>
@@ -52,6 +54,7 @@ public record PostalAddress
 	/// The ID of the site the address belongs to
 	/// </summary>
 	[JsonPropertyName("site_id")]
+	[JsonConverter(typeof(FlexibleNullableInt32Converter))]
 	public int? SiteId { get; init; }
 
 	/// <summary>
