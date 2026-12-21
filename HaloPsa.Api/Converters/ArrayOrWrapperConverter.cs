@@ -28,13 +28,21 @@ public abstract class ArrayOrWrapperConverter<TResponse, TItem>(string itemsProp
 	/// </summary>
 	protected abstract int GetRecordCount(TResponse value);
 
+	/// <summary>
+	/// Whether a response Halo sent without a <c>record_count</c> is given the number of items read as its record count,
+	/// rather than 0. True unless overridden.
+	/// </summary>
+	protected virtual bool CountsItemsWhenTotalMissing => true;
+
+	private int RecordCountWhenMissing(int itemCount) => CountsItemsWhenTotalMissing ? itemCount : 0;
+
 	/// <inheritdoc />
 	public override TResponse Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
 	{
 		if (reader.TokenType == JsonTokenType.StartArray)
 		{
 			var items = JsonSerializer.Deserialize<List<TItem>>(ref reader, options) ?? [];
-			return Create(items, items.Count);
+			return Create(items, RecordCountWhenMissing(items.Count));
 		}
 
 		if (reader.TokenType != JsonTokenType.StartObject)
@@ -51,7 +59,7 @@ public abstract class ArrayOrWrapperConverter<TResponse, TItem>(string itemsProp
 
 		var recordCount = root.TryGetProperty("record_count", out var countElement) && countElement.TryGetInt32(out var count)
 			? count
-			: wrapped.Count;
+			: RecordCountWhenMissing(wrapped.Count);
 
 		return Create(wrapped, recordCount);
 	}

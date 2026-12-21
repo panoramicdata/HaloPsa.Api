@@ -91,4 +91,19 @@ public interface IPsaApi
 	/// Gets the Custom Tables API. Read-only.
 	/// </summary>
 	CustomTablesApiWrapper CustomTables { get; }
+
+	/// <summary>
+	/// Gets the Agents API. Read-only.
+	/// </summary>
+	AgentsApiWrapper Agents { get; }
+
+	/// <summary>
+	/// Gets the Lookups API, which reads the values of a lookup. Read-only.
+	/// </summary>
+	LookupsApiWrapper Lookups { get; }
+
+	/// <summary>
+	/// Gets the Feedback API, which reads customer satisfaction survey responses. Read-only.
+	/// </summary>
+	FeedbackApiWrapper Feedback { get; }
 }

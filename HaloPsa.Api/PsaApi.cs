@@ -27,6 +27,9 @@ internal sealed class PsaApi(HttpClient _httpClient, bool? readOnly = null, Pagi
 	public ReportsApiWrapper Reports { get; } = new Lazy<ReportsApiWrapper>(() => new ReportsApiWrapper(RestService.For<IReportsRefitApi>(_httpClient, _refitSettings), reportRowCap ?? ReportsApiWrapper.DefaultRowCap)).Value;
 	public ClientContractsApiWrapper ClientContracts { get; } = new Lazy<ClientContractsApiWrapper>(() => new ClientContractsApiWrapper(RestService.For<IClientContractsRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default)).Value;
 	public CustomTablesApiWrapper CustomTables { get; } = new Lazy<CustomTablesApiWrapper>(() => new CustomTablesApiWrapper(RestService.For<ICustomTablesRefitApi>(_httpClient, _refitSettings))).Value;
+	public AgentsApiWrapper Agents { get; } = new AgentsApiWrapper(RestService.For<IAgentsRefitApi>(_httpClient, _refitSettings), pagingOptions ?? PagingOptions.Default);
+	public LookupsApiWrapper Lookups { get; } = new LookupsApiWrapper(RestService.For<ILookupsRefitApi>(_httpClient, _refitSettings));
+	public FeedbackApiWrapper Feedback { get; } = new FeedbackApiWrapper(RestService.For<IFeedbackRefitApi>(_httpClient, _refitSettings));
 
 	private static RefitSettings CreateRefitSettings()
 	{
