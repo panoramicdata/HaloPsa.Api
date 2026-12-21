@@ -67,6 +67,31 @@ public class NewReadApisReadOnlyTests
 	}
 
 	[Fact]
+	public async Task AgentsLookupsAndFeedback_AreWiredOntoPsaAndSentOnAReadOnlyConnection()
+	{
+		var (psa, handler) = CreateReadOnlyPsa(request => request.RequestUri!.AbsolutePath switch
+		{
+			"/api/Agent" => request.RequestUri.Query.Contains("page_no=1", StringComparison.Ordinal)
+				? """{"results":[{"id":1}],"record_count":1}"""
+				: """{"results":[],"record_count":0}""",
+			"/api/Agent/1" => """{"id":1}""",
+			_ => """[{"id":1,"lookupid":4}]"""
+		});
+
+		var agents = await psa.Agents.GetAllAsync(CancellationToken.None);
+		var agent = await psa.Agents.GetByIdAsync(1, CancellationToken.None);
+		var values = await psa.Lookups.GetValuesAsync(4, CancellationToken.None);
+		var feedback = await psa.Feedback.GetAllAsync(CancellationToken.None);
+
+		_ = agents.Should().ContainSingle();
+		_ = agent.Id.Should().Be(1);
+		_ = values.Should().ContainSingle();
+		_ = feedback.Should().ContainSingle();
+		_ = handler.Requests.Select(r => r.AbsolutePath).Should().Equal("/api/Agent", "/api/Agent", "/api/Agent/1", "/api/Lookup", "/api/Feedback");
+		_ = handler.Methods.Should().OnlyContain(method => method == HttpMethod.Get);
+	}
+
+	[Fact]
 	public async Task CustomTables_GetAllAndGetById_AreSentOnAReadOnlyConnection()
 	{
 		var (psa, handler) = CreateReadOnlyPsa(request => request.RequestUri!.AbsolutePath.EndsWith("/9", StringComparison.Ordinal)

@@ -69,15 +69,12 @@ public class ReportsApiWrapper(IReportsRefitApi reportsRefitApi, int rowCap) : I
 	/// <c>load_error</c></exception>
 	/// <exception cref="HaloReportTruncatedException">The run returned <see cref="RowCap"/> rows or more, so it may be
 	/// missing rows</exception>
+	/// <exception cref="ArgumentException">A <see cref="ReportRunOptions.Parameters"/> entry is blank, null, one the
+	/// package sends itself, or repeated; nothing is sent</exception>
 	public async Task<Report> GetReportAsync(int reportId, ReportRunOptions? options, CancellationToken cancellationToken)
 	{
-		var report = await reportsRefitApi.GetByIdAsync(
-			reportId,
-			loadReport: true,
-			options?.ClientId,
-			FormatDate(options?.ReportingPeriodStartDate),
-			FormatDate(options?.ReportingPeriodEndDate),
-			cancellationToken).ConfigureAwait(false);
+		var query = BuildQuery(options ?? new ReportRunOptions());
+		var report = await reportsRefitApi.GetByIdAsync(reportId, query, cancellationToken).ConfigureAwait(false);
 
 		EnsureLoaded(reportId, report);
 		EnsureBelowRowCap(reportId, report);
@@ -107,6 +104,57 @@ public class ReportsApiWrapper(IReportsRefitApi reportsRefitApi, int rowCap) : I
 	{
 		var report = await GetReportAsync(reportId, options, cancellationToken).ConfigureAwait(false);
 		return report.Content?.Rows ?? [];
+	}
+
+	private static readonly HashSet<string> _reservedParameterNames = new(
+		["loadreport", "client_id", "reportingperiod", "reportingperiodstartdate", "reportingperiodenddate"],
+		StringComparer.OrdinalIgnoreCase);
+
+	private static Dictionary<string, string> BuildQuery(ReportRunOptions options)
+	{
+		var query = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["loadreport"] = bool.TrueString };
+		AddIfSet(query, "client_id", options.ClientId);
+		AddIfSet(query, "reportingperiodstartdate", FormatDate(options.ReportingPeriodStartDate));
+		AddIfSet(query, "reportingperiodenddate", FormatDate(options.ReportingPeriodEndDate));
+		AddIfSet(query, "reportingperiod", options.ReportingPeriod);
+		AddParameters(query, options);
+		return query;
+	}
+
+	private static void AddIfSet(Dictionary<string, string> query, string name, int? value)
+		=> AddIfSet(query, name, value?.ToString(CultureInfo.InvariantCulture));
+
+	private static void AddIfSet(Dictionary<string, string> query, string name, string? value)
+	{
+		if (value is not null)
+		{
+			query[name] = value;
+		}
+	}
+
+	private static void AddParameters(Dictionary<string, string> query, ReportRunOptions options)
+	{
+		foreach (var (name, value) in options.Parameters ?? new Dictionary<string, string>())
+		{
+			if (string.IsNullOrWhiteSpace(name) || value is null)
+			{
+				throw new ArgumentException("A report parameter needs a name that is not blank and a value that is not null.", nameof(options));
+			}
+
+			if (_reservedParameterNames.Contains(name))
+			{
+				throw new ArgumentException(
+					$"The report parameter '{name}' is one the package sends itself; set it through its own {nameof(ReportRunOptions)} property.",
+					nameof(options));
+			}
+
+			if (!query.TryAdd(name, value))
+			{
+				throw new ArgumentException(
+					$"The report parameter '{name}' is given more than once; Halo reads parameter names without regard to case.",
+					nameof(options));
+			}
+		}
 	}
 
 	private static string? FormatDate(DateTime? date)

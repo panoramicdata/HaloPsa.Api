@@ -53,4 +53,11 @@ public interface IReportsRefitApi
 		[Query][AliasAs("reportingperiodstartdate")] string? reportingPeriodStartDate,
 		[Query][AliasAs("reportingperiodenddate")] string? reportingPeriodEndDate,
 		CancellationToken cancellationToken);
+
+	/// <summary>Gets a saved report by ID with the query parameters exactly as given, <c>loadreport</c> included</summary>
+	/// <param name="id">The report ID</param>
+	/// <param name="query">The query parameters, sent in order, names and values URI-encoded</param>
+	/// <param name="cancellationToken">Cancellation token</param>
+	[Get("/api/Report/{id}")]
+	Task<Report> GetByIdAsync(int id, [Query] IDictionary<string, string> query, CancellationToken cancellationToken);
 }

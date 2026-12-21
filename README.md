@@ -279,7 +279,7 @@ If you're experiencing authentication issues:
 ### 5. Pagination and Large Result Sets
 
 Every list API's `GetAllAsync` pages for you. On the paged APIs (Clients, Users, Sites, Assets, ClientContracts,
-Tickets and Projects) it reads to Halo's empty page, checks the result against the total Halo reports, and throws
+Tickets, Projects and Agents) it reads to Halo's empty page, checks the result against the total Halo reports, and throws
 `InvalidOperationException` rather than return a list it knows is incomplete. `GetPageAsync` sends one request with
 the filter as given.
 
@@ -314,6 +314,11 @@ If your Halo instance caps at a different number, set `HaloClientOptions.ReportR
 them (its SQL or query uses the client and reporting period). For any other report Halo ignores them without an error
 and returns the report's full result. If a filtered run returns rows for other clients or dates, change the report
 in Halo, not the call.
+
+`ReportRunOptions.ReportingPeriod` is sent as `reportingperiod`. `ReportRunOptions.Parameters` sends further named
+query parameters exactly as given, URI-encoded, for parameters the options do not model. Halo documents named report
+filters for report links in the form `Filter_{FilterType}_{ColumnName}=value`; whether an API run applies them has not
+been verified, so check a filtered result. A name the package sends itself throws `ArgumentException`.
 
 ### 6. Error Handling
 
@@ -350,6 +355,9 @@ This library provides comprehensive coverage of the Halo PSA API, organized into
 - **Assets** - Asset tracking and configuration management
 - **Projects** - Project management and time tracking
 - **Reports** - Reporting and analytics
+- **Agents** - Agents (technicians), read-only
+- **Lookups** - The values of a Halo lookup, read-only
+- **Feedback** - Customer satisfaction survey responses, read-only
 
 ### ServiceDesk Module (`client.ServiceDesk`)
 - **Knowledge Base** - Article management and search

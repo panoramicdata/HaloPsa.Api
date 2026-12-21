@@ -21,6 +21,7 @@ public class PagedListApisTests
 		Case("ClientContracts", "/api/ClientContract", "contracts", id => $$"""{"id":{{id}}}""", psa => psa.ClientContracts, item => item.Id),
 		Case("Tickets", "/api/Tickets", "tickets", id => $$"""{"id":{{id}},"summary":"T","status_id":1,"client_id":1,"user_id":1}""", psa => psa.Tickets, item => item.Id),
 		Case("Projects", "/api/Projects", "tickets", id => $$"""{"id":{{id}},"summary":"P{{id}}"}""", psa => psa.Projects, item => item.Id),
+		Case("Agents", "/api/Agent", "results", id => $$"""{"id":{{id}},"name":"A{{id}}"}""", psa => psa.Agents, item => item.Id),
 	}.ToDictionary(c => c.Name);
 
 	public static TheoryData<string> PagedApis => [.. _cases.Keys];
