@@ -28,6 +28,7 @@ internal sealed partial class RetryHandler(
 	{
 		for (var attempt = 0; attempt <= _maxRetryAttempts; attempt++)
 		{
+			TimeSpan? retryAfter = null;
 			try
 			{
 				var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -44,6 +45,7 @@ internal sealed partial class RetryHandler(
 				}
 
 				LogRetryAttempt(request, attempt, response.StatusCode);
+				retryAfter = ReadTooManyRequestsRetryAfter(response, DateTimeOffset.UtcNow);
 				response.Dispose();
 			}
 			catch (Exception ex) when (MayRetry(request.Method, ex))
@@ -57,7 +59,7 @@ internal sealed partial class RetryHandler(
 				LogRetryAfterException(request, attempt, ex);
 			}
 
-			await Task.Delay(CalculateDelay(attempt), cancellationToken).ConfigureAwait(false);
+			await Task.Delay(DelayBefore(attempt, retryAfter), cancellationToken).ConfigureAwait(false);
 		}
 
 		throw new InvalidOperationException("The retry loop ended unexpectedly.");

@@ -29,6 +29,33 @@ internal sealed partial class RetryHandler
 		return exponentialDelay > _maxRetryDelay ? _maxRetryDelay : exponentialDelay;
 	}
 
+	// A 429's Retry-After replaces the back-off, capped at the maximum retry delay as the back-off is.
+	internal TimeSpan DelayBefore(int attemptNumber, TimeSpan? retryAfter)
+		=> retryAfter is { } wait
+			? (wait > _maxRetryDelay ? _maxRetryDelay : wait)
+			: CalculateDelay(attemptNumber);
+
+	// Only a 429's Retry-After is read: other retried statuses keep the back-off.
+	internal static TimeSpan? ReadTooManyRequestsRetryAfter(HttpResponseMessage response, DateTimeOffset now)
+	{
+		if (response.StatusCode != HttpStatusCode.TooManyRequests)
+		{
+			return null;
+		}
+
+		if (response.Headers.RetryAfter?.Delta is { } delta)
+		{
+			return delta;
+		}
+
+		if (response.Headers.RetryAfter?.Date is { } date)
+		{
+			return date > now ? date - now : TimeSpan.Zero;
+		}
+
+		return null;
+	}
+
 	// A failed POST may already have been processed, so it is never re-sent; the exception is a 429, which Halo answers unprocessed, when no rate limiter is set.
 	private bool MayRetry(HttpMethod method, HttpStatusCode statusCode)
 		=> IsRetryableStatusCode(statusCode) && (method != HttpMethod.Post || RetriesTooManyRequests(statusCode));

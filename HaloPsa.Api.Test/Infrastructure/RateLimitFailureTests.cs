@@ -37,7 +37,20 @@ public class RateLimitFailureTests
 	public async Task WithoutALimiter_AnApiTooManyRequestsThatPersists_IsRetriedThenReachesAPsaCallerWithoutRetryAfter()
 	{
 		var stub = TooManyRequestsStub();
-		using var http = CreateHttp(stub, limiter: null, 3, TimeSpan.FromSeconds(30));
+		var options = CreateOptions(limiter: null, 3, TimeSpan.FromSeconds(30));
+		// Each retry waits for the stub's 30-second Retry-After, capped here so the four attempts fit the timeout
+		using var http = DefaultHttpClientFactory.Create(
+			new HaloClientOptions
+			{
+				Account = options.Account,
+				ClientId = options.ClientId,
+				ClientSecret = options.ClientSecret,
+				MaxRetryAttempts = options.MaxRetryAttempts,
+				RetryDelay = options.RetryDelay,
+				RequestTimeout = options.RequestTimeout,
+				MaxRetryDelay = TimeSpan.FromMilliseconds(10)
+			},
+			() => stub);
 		var thrown = await StatusesThrowAsync<HaloRateLimitException>(http);
 		_ = thrown.RetryAfterSeconds.Should().BeNull();
 		_ = stub.CallCount.Should().Be(5);

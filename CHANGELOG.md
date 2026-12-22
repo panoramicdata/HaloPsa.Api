@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Without a `RateLimiter`, a retried 429 Too Many Requests now waits for the response's `Retry-After` (delta-seconds or an HTTP date) instead of the back-off, capped at `MaxRetryDelay`. A 429 with no `Retry-After`, and every other retried status, keeps the back-off. Without a limiter `RequestTimeout` bounds the whole call, these waits included, so allow for `MaxRetryAttempts` times `MaxRetryDelay`.
+
 ### Fixed
 - `CreateTicketRequest` is now sent under Halo's names (`client_id`, `site_id`, `user_id`, `status_id`, `priority_id`, `team_id`, `categoryid_1`, `tickettype_id`, `dateoccurred` and others), as the one-element array `POST /api/Tickets` takes. Before this Halo did not bind the client, site, user, custom fields or assets of a created ticket.
 - Asset ids are sent as `assets: [{"id":...}]` and tags as `tags: [{"text":...}]`; unset fields are no longer sent.

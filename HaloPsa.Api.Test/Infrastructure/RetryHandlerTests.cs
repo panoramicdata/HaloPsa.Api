@@ -177,6 +177,124 @@ public class RetryHandlerTests
 		_ = stub.CallCount.Should().Be(1);
 	}
 
+	[Fact]
+	public async Task WithoutALimiter_TooManyRequests_WaitsForItsRetryAfter()
+	{
+		var stub = new SequencingHandler(TooManyRequests(TimeSpan.FromSeconds(1)), HttpStatusCode.OK);
+		using var handler = CreateRetryHandler(stub, maxRetryDelay: TimeSpan.FromSeconds(10));
+		var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+		using var response = await SendOnceThroughAsync(handler, HttpMethod.Get, TestContext.Current.CancellationToken);
+
+		_ = response.StatusCode.Should().Be(HttpStatusCode.OK);
+		_ = stub.CallCount.Should().Be(2);
+		_ = stopwatch.Elapsed.Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(900), "the back-off alone is one millisecond");
+	}
+
+	[Fact]
+	public async Task WithoutALimiter_TooManyRequests_RetryAfterIsCappedAtTheMaximumRetryDelay()
+	{
+		var stub = new SequencingHandler(TooManyRequests(TimeSpan.FromMinutes(10)), HttpStatusCode.OK);
+		using var handler = CreateRetryHandler(stub, maxRetryDelay: TimeSpan.FromMilliseconds(50));
+		var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+		using var response = await SendOnceThroughAsync(handler, HttpMethod.Get, TestContext.Current.CancellationToken);
+
+		_ = response.StatusCode.Should().Be(HttpStatusCode.OK);
+		_ = stub.CallCount.Should().Be(2);
+		_ = stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+	}
+
+	[Theory]
+	[InlineData(3, 3)]
+	[InlineData(30, 20)]
+	[InlineData(0, 0)]
+	public void DelayBefore_ARetryAfter_IsUsedUpToTheMaximumRetryDelay(int retryAfterSeconds, int expectedSeconds)
+	{
+		using var handler = CreateRetryHandler(new SequencingHandler(), maxRetryDelay: TimeSpan.FromSeconds(20));
+
+		_ = handler.DelayBefore(2, TimeSpan.FromSeconds(retryAfterSeconds)).Should().Be(TimeSpan.FromSeconds(expectedSeconds));
+	}
+
+	[Fact]
+	public void DelayBefore_NoRetryAfter_IsTheBackOff()
+	{
+		using var handler = new RetryHandler(3, TimeSpan.FromSeconds(1), useExponentialBackoff: true, TimeSpan.FromSeconds(30), hasRateLimiter: false, logger: null);
+
+		_ = handler.DelayBefore(2, null).Should().Be(TimeSpan.FromSeconds(4));
+	}
+
+	[Fact]
+	public void ReadTooManyRequestsRetryAfter_DeltaSeconds()
+	{
+		using var response = TooManyRequests(TimeSpan.FromSeconds(7));
+
+		_ = RetryHandler.ReadTooManyRequestsRetryAfter(response, DateTimeOffset.UtcNow).Should().Be(TimeSpan.FromSeconds(7));
+	}
+
+	[Fact]
+	public void ReadTooManyRequestsRetryAfter_HttpDate_IsTheTimeLeft()
+	{
+		var now = new DateTimeOffset(2026, 12, 22, 9, 0, 0, TimeSpan.Zero);
+		using var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+		response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(now.AddSeconds(45));
+
+		_ = RetryHandler.ReadTooManyRequestsRetryAfter(response, now).Should().Be(TimeSpan.FromSeconds(45));
+	}
+
+	[Fact]
+	public void ReadTooManyRequestsRetryAfter_HttpDateInThePast_IsZero()
+	{
+		var now = new DateTimeOffset(2026, 12, 22, 9, 0, 0, TimeSpan.Zero);
+		using var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+		response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(now.AddSeconds(-45));
+
+		_ = RetryHandler.ReadTooManyRequestsRetryAfter(response, now).Should().Be(TimeSpan.Zero);
+	}
+
+	[Fact]
+	public void ReadTooManyRequestsRetryAfter_NoHeader_IsNull()
+	{
+		using var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+
+		_ = RetryHandler.ReadTooManyRequestsRetryAfter(response, DateTimeOffset.UtcNow).Should().BeNull();
+	}
+
+	[Fact]
+	public void ReadTooManyRequestsRetryAfter_AnotherStatus_IsNull()
+	{
+		using var response = CreateBusyResponse();
+
+		_ = RetryHandler.ReadTooManyRequestsRetryAfter(response, DateTimeOffset.UtcNow).Should().BeNull("a 503 keeps the back-off");
+	}
+
+	private static HttpResponseMessage TooManyRequests(TimeSpan retryAfter)
+	{
+		var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+		response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(retryAfter);
+		return response;
+	}
+
+	private static RetryHandler CreateRetryHandler(SequencingHandler stub, TimeSpan maxRetryDelay)
+		=> new(
+			maxRetryAttempts: 2,
+			retryDelay: TimeSpan.FromMilliseconds(1),
+			useExponentialBackoff: false,
+			maxRetryDelay: maxRetryDelay,
+			hasRateLimiter: false,
+			logger: null)
+		{
+			InnerHandler = stub
+		};
+
+	private static async Task<HttpResponseMessage> SendOnceThroughAsync(RetryHandler handler, HttpMethod method, CancellationToken cancellationToken)
+	{
+		using var invoker = new HttpMessageInvoker(handler, disposeHandler: false);
+		using var request = new HttpRequestMessage(method, _url);
+
+		return await invoker.SendAsync(request, cancellationToken);
+	}
+
 	private static async Task AssertAttemptsAsync(HttpMethod method, HttpStatusCode firstOutcome, int expectedCalls, HttpStatusCode expectedStatus, bool hasRateLimiter = true)
 	{
 		var stub = new SequencingHandler(firstOutcome, HttpStatusCode.OK);
