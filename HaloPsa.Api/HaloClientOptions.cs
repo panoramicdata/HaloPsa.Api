@@ -31,6 +31,10 @@ public class HaloClientOptions
 	/// <summary>
 	/// Gets or sets the HTTP request timeout; when <see cref="RateLimiter"/> is set it applies to each attempt and starts once the attempt's slot is acquired. Default is 30 seconds
 	/// </summary>
+	/// <remarks>
+	/// Without a <see cref="RateLimiter"/> it bounds the whole call, every retry and every wait between them included, so the waits a 429's
+	/// Retry-After asks for count against it: allow for <see cref="MaxRetryAttempts"/> times <see cref="MaxRetryDelay"/>.
+	/// </remarks>
 	public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>
@@ -78,8 +82,12 @@ public class HaloClientOptions
 	public bool UseExponentialBackoff { get; init; } = true;
 
 	/// <summary>
-	/// Gets or sets the maximum retry delay when using exponential back-off. Default is 30 seconds
+	/// Gets or sets the longest wait before a retry: it caps the exponential back-off and the wait a 429's Retry-After asks for. Default is 30 seconds
 	/// </summary>
+	/// <remarks>
+	/// Without a <see cref="RateLimiter"/>, a retried 429 waits for its Retry-After (delta-seconds or an HTTP date) instead of the back-off, up to this value;
+	/// a 429 with no Retry-After, and every other retried status, keeps the back-off.
+	/// </remarks>
 	public TimeSpan MaxRetryDelay { get; init; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>
